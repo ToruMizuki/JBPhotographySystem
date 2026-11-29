@@ -1,0 +1,27 @@
+package com.citucss.jbphoto.Dto;
+
+import com.citucss.jbphoto.Enums.QuotationStatus;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+
+public record QuotationResponse(
+        Integer quotationId,
+        String referenceCode,
+        String clientName,
+        String organization,
+        String contactNumber,
+        String email,
+        String packageName,
+        Integer packageId,
+        Integer headcount,
+        BigDecimal subtotal,
+        BigDecimal discountAmount,
+        BigDecimal estimatedTotal,
+        BigDecimal finalPrice,
+        String remarks,        // admin remarks (services.remarks)
+        String clientNotes,    // what the client wrote when submitting (quotation_requests.client_notes)
+        QuotationStatus status,
+        String reviewedByName,
+        LocalDateTime submittedAt,
+        List<QuotationAddOnResponse> addOns) {}
