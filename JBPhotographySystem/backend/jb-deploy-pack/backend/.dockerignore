@@ -1,0 +1,8 @@
+target
+.git
+.idea
+.mvn
+uploads
+postman
+.postman
+*.md
