@@ -1,0 +1,237 @@
+import { useState } from "react";
+import OpenDateCalendar from "../components/OpenDateCalendar";
+import {
+  Button,
+  ButtonLink,
+  Card,
+  EmptyState,
+  ErrorState,
+  Loading,
+  Notice,
+  Page,
+  PageHeader,
+  ReferenceCode,
+  Row,
+  SelectField,
+  StatusPill,
+  TextField,
+} from "../components/ui";
+import { api } from "../lib/api";
+import { BOOKING_TYPES } from "../lib/constants";
+import { formatDate, timeRange } from "../lib/format";
+import { useAsync, usePageTitle } from "../lib/hooks";
+import { phoneError, textError } from "../lib/validators";
+
+const emptyForm = { clientName: "", contactNumber: "", bookingType: "", venueDetails: "" };
+
+export default function Book() {
+  usePageTitle("Book a shoot");
+  const dates = useAsync((signal) => api.slots.dates({ signal }), "dates");
+  const [date, setDate] = useState(null);
+  const slots = useAsync(
+    (signal) => (date ? api.slots.forDate(date, { signal }) : Promise.resolve([])),
+    date ?? "none",
+  );
+  const [slotId, setSlotId] = useState(null);
+  const [form, setForm] = useState(emptyForm);
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(null);
+
+  const slotList = slots.data ?? [];
+  const slot = slotList.find((s) => s.id === slotId) ?? null;
+
+  function setField(name, value) {
+    setForm((f) => ({ ...f, [name]: value }));
+    setErrors((e) => ({ ...e, [name]: "" }));
+  }
+
+  function pickDate(iso) {
+    setDate(iso);
+    setSlotId(null);
+    setErrors((e) => ({ ...e, slot: "" }));
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setFormError("");
+    const next = {
+      clientName: textError(form.clientName, { label: "Client name", max: 100 }),
+      contactNumber: phoneError(form.contactNumber),
+      bookingType: form.bookingType ? "" : "Choose a booking type.",
+      venueDetails: textError(form.venueDetails, {
+        label: "Venue details",
+        max: 255,
+        required: form.bookingType === "SCHOOL_EVENT",
+      }),
+      slot: slot ? "" : "Pick a date and a time slot.",
+    };
+    setErrors(next);
+    if (Object.values(next).some(Boolean)) {
+      setFormError("Check the highlighted fields and try again.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const result = await api.bookings.create({
+        clientName: form.clientName.trim(),
+        contactNumber: form.contactNumber.trim(),
+        bookingType: form.bookingType,
+        venueDetails: form.venueDetails.trim() || null,
+        slotId: slot.id,
+      });
+      setDone(result);
+      setForm(emptyForm);
+      setSlotId(null);
+      setDate(null);
+      dates.reload();
+    } catch (err) {
+      setFormError(err.message);
+      if (err.fields) setErrors((prev) => ({ ...prev, ...err.fields }));
+      if (err.status === 409) {
+        setSlotId(null);
+        slots.reload();
+        dates.reload();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <Page narrow>
+        <PageHeader title="Booking request sent" />
+        <Card>
+          <p>Your reference code</p>
+          <ReferenceCode code={done.referenceCode} />
+          <p className="mb-4 font-bold">Save this code. You need it to check your booking.</p>
+          <Row label="Status">
+            <StatusPill value={done.status} />
+          </Row>
+          <Row label="Type">{BOOKING_TYPES[done.bookingType]}</Row>
+          <Row label="Date">{formatDate(done.slotDate)}</Row>
+          <Row label="Time">{timeRange(done.startTime, done.endTime)}</Row>
+          <Row label="Venue">{done.venueDetails || "Not specified"}</Row>
+          <p className="mt-4">
+            Your time slot is held while the studio reviews the request. It is only final once the
+            status changes to Confirmed.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <ButtonLink to={`/track/${done.referenceCode}`}>Track this booking</ButtonLink>
+            <Button variant="secondary" onClick={() => setDone(null)}>
+              Make another booking
+            </Button>
+          </div>
+        </Card>
+      </Page>
+    );
+  }
+
+  return (
+    <Page>
+      <PageHeader
+        title="Book a shoot"
+        intro="Pick an open date and time, then tell us who you are. The studio confirms or declines each request."
+      />
+      {dates.loading && !dates.data && <Loading label="Loading open dates..." />}
+      {dates.error && <ErrorState error={dates.error} onRetry={dates.reload} />}
+      {dates.data?.length === 0 && (
+        <EmptyState title="No open dates right now">
+          The studio has not opened any time slots. Please check again soon.
+        </EmptyState>
+      )}
+
+      {dates.data?.length > 0 && (
+        <form onSubmit={handleSubmit} noValidate className="grid gap-8 lg:grid-cols-2">
+          <div>
+            <h2 className="mb-2 text-[22px] font-bold">1. Choose a date and time</h2>
+            <OpenDateCalendar openDates={dates.data} value={date} onChange={pickDate} />
+            {date && (
+              <div className="mt-4">
+                <p className="mb-2 font-bold">Open times on {formatDate(date)}</p>
+                {slots.loading && <Loading label="Loading times..." />}
+                {slots.error && <ErrorState error={slots.error} onRetry={slots.reload} />}
+                {!slots.loading && slotList.length === 0 && (
+                  <Notice tone="warn">No open times left on this date. Pick another date.</Notice>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {slotList.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      aria-pressed={s.id === slotId}
+                      onClick={() => {
+                        setSlotId(s.id);
+                        setErrors((prev) => ({ ...prev, slot: "" }));
+                      }}
+                      className={`cursor-pointer rounded-full border-2 border-ink px-4 py-2 font-bold ${
+                        s.id === slotId ? "bg-ink text-cream" : "bg-white hover:bg-sun"
+                      }`}
+                    >
+                      {timeRange(s.startTime, s.endTime)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {errors.slot && (
+              <p role="alert" className="mt-2 font-bold text-danger">
+                {errors.slot}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <h2 className="mb-2 text-[22px] font-bold">2. Your details</h2>
+            <TextField
+              label="Client name"
+              value={form.clientName}
+              onChange={(e) => setField("clientName", e.target.value)}
+              error={errors.clientName}
+              autoComplete="name"
+              maxLength={100}
+            />
+            <TextField
+              label="Contact number"
+              type="tel"
+              value={form.contactNumber}
+              onChange={(e) => setField("contactNumber", e.target.value)}
+              error={errors.contactNumber}
+              autoComplete="tel"
+              maxLength={20}
+            />
+            <SelectField
+              label="Booking type"
+              value={form.bookingType}
+              onChange={(e) => setField("bookingType", e.target.value)}
+              error={errors.bookingType}
+            >
+              <option value="">Choose one</option>
+              {Object.entries(BOOKING_TYPES).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </SelectField>
+            <TextField
+              label="Venue details"
+              optional={form.bookingType !== "SCHOOL_EVENT"}
+              value={form.venueDetails}
+              onChange={(e) => setField("venueDetails", e.target.value)}
+              error={errors.venueDetails}
+              hint={form.bookingType === "SCHOOL_EVENT" ? "Required for school event coverage." : undefined}
+              maxLength={255}
+            />
+            {formError && <Notice tone="error">{formError}</Notice>}
+            <Button type="submit" busy={busy} busyLabel="Sending request...">
+              Send booking request
+            </Button>
+          </div>
+        </form>
+      )}
+    </Page>
+  );
+}
