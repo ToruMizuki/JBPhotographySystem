@@ -5,6 +5,11 @@ import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 
+/**
+ * Objective 2 child table. The data shared with bookings and print orders
+ * (client name, contact number, admin remarks, handled_by, created_at)
+ * lives in the services table and is reached through {@link #service}.
+ */
 @Entity
 @Table(name = "quotation_requests")
 public class QuotationRequest {
@@ -14,19 +19,20 @@ public class QuotationRequest {
     @Column(name = "quotation_id")
     private Integer quotationId;
 
-    // Shared parent row: holds client name, contact number, admin remarks, handled_by and created_at
-    @OneToOne(optional = false)
+    // One-to-one link to the shared services row (service_id is unique here)
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "service_id", nullable = false, unique = true)
     private ServiceRecord service;
 
-    @Column(name = "reference_code", unique = true, nullable = false, length = 20)
+    // Own reference code with the Q prefix, for example Q-0007
+    @Column(name = "reference_code", unique = true, nullable = false)
     private String referenceCode;
 
     private String organization;
 
     private String email;
 
-    // What the client wrote when submitting the request
+    // Notes written by the client when submitting (admin remarks live in services.remarks)
     @Column(name = "client_notes", columnDefinition = "TEXT")
     private String clientNotes;
 
@@ -43,12 +49,15 @@ public class QuotationRequest {
     @Column(name = "discount_amount", nullable = false, precision = 10, scale = 2)
     private BigDecimal discountAmount;
 
+    // The system's estimate at submission time
     @Column(name = "estimated_total", nullable = false, precision = 10, scale = 2)
     private BigDecimal estimatedTotal;
 
+    // The price confirmed by the admin (empty until the request is Quoted)
     @Column(name = "final_price", precision = 10, scale = 2)
     private BigDecimal finalPrice;
 
+    // Status stays here because each service type has its own status list
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private QuotationStatus status;
