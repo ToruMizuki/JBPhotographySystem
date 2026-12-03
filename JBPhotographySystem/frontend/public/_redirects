@@ -1,5 +1,5 @@
 # Single-page app: every path loads index.html, and the router takes over.
 # To send /api to your backend from the same domain (recommended, keeps the login
 # cookie first-party), add a line like this ABOVE the catch-all:
-# /api/*  https://YOUR-BACKEND-HOST/api/:splat  200
+/api/*  https://jbphotographysystem.onrender.com/api/:splat  200
 /*  /index.html  200
