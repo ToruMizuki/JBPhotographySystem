@@ -1,16 +1,19 @@
 import { useState } from "react";
-import { Button, ButtonLink, EmptyState, ErrorState, Loading, Notice, Page } from "../components/ui";
+import { Button, ButtonLink, EmptyState, ErrorState, Loading, Notice } from "../components/ui";
 import { api } from "../lib/api";
 import { TIERS } from "../lib/constants";
 import { money, splitList } from "../lib/format";
 import { useAsync, usePageTitle } from "../lib/hooks";
+import photoA from "../assets/packages/package-a.jpg";
+import photoB from "../assets/packages/package-b.jpg";
+import photoSpecial from "../assets/packages/special-package-a.jpg";
 
-// Frame color for each tier. Unknown tiers fall back to yellow.
-const FRAME = {
-  GRADUATION_PORTRAITS: "bg-sun",
-  ID_SHOOTS: "bg-sky",
-  CAMPUS_EVENTS: "bg-tomato",
-};
+// Photos and frame colors are handed out by position, like Mika's design.
+const PHOTOS = [photoA, photoB, photoSpecial];
+const FRAMES = ["bg-sun", "bg-sun", "bg-tomato"];
+
+const reveal =
+  "overflow-hidden transition-all duration-300 md:max-h-0 md:opacity-0 md:group-hover:max-h-72 md:group-hover:opacity-100 md:group-focus-within:max-h-72 md:group-focus-within:opacity-100";
 
 function bulkText(p) {
   if (!p.bulkMinHeadcount || !p.bulkDiscountPercent || Number(p.bulkDiscountPercent) <= 0) return "None";
@@ -84,6 +87,53 @@ function CompareTable({ chosen }) {
   );
 }
 
+function PackageCard({ pkg, index, checked, onToggle }) {
+  const photo = PHOTOS[index % PHOTOS.length];
+  const frame = FRAMES[index % FRAMES.length];
+  return (
+    <div className="relative md:h-[300px]">
+      <article
+        className={`group rounded-[26px] border-2 border-ink p-3.5 shadow-[6px_8px_14px_rgba(0,0,0,0.25)] transition-transform duration-200 md:absolute md:top-0 md:left-0 md:w-full md:hover:z-10 md:hover:scale-105 md:focus-within:z-10 md:focus-within:scale-105 ${frame}`}
+      >
+        <img
+          src={photo}
+          alt={pkg.packageName}
+          className="h-48 w-full rounded-[16px] object-cover object-top"
+        />
+
+        <div className="mt-2 rounded-[16px] bg-white px-3 py-3 text-center">
+          <div className={reveal}>
+            {pkg.description && <p className="pb-2 text-justify text-xs italic">{pkg.description}</p>}
+          </div>
+
+          <h2 className="text-[22px] leading-tight font-bold">{pkg.packageName}</h2>
+
+          <div className={reveal}>
+            <p className="mt-1 text-sm">
+              <b className="text-[20px]">{money(pkg.basePricePerStudent)}</b>{" "}
+              <span className="text-ink/70">per student</span>
+            </p>
+            <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="size-5 accent-ink"
+                checked={checked}
+                onChange={onToggle}
+              />
+              Compare
+            </label>
+            <div className="mt-2 pb-1">
+              <ButtonLink to={`/estimate?package=${pkg.packageId}`} size="sm">
+                Estimate cost
+              </ButtonLink>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  );
+}
+
 export default function Packages() {
   usePageTitle("Packages");
   const list = useAsync((signal) => api.packages.list({ signal }), "packages");
@@ -98,13 +148,8 @@ export default function Packages() {
   }
 
   return (
-    <Page>
-      <header className="mb-8 text-center">
-        <h1 className="mt-5 mb-2 text-[36px] leading-none font-bold sm:text-[42px]">Photography Packages</h1>
-        <p className="mx-auto max-w-[60ch] text-lg">
-          Choose a tier, or tick two or more to compare what is included.
-        </p>
-      </header>
+    <section className="mx-auto max-w-[960px] px-7 pb-10">
+      <h1 className="mt-5 mb-6 text-center text-[36px] leading-none font-bold">Photography Packages</h1>
 
       {list.loading && !list.data && <Loading label="Loading packages..." />}
       {list.error && <ErrorState error={list.error} onRetry={list.reload} />}
@@ -112,81 +157,36 @@ export default function Packages() {
         <EmptyState title="No packages available">The studio has not published any packages yet.</EmptyState>
       )}
 
-      <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-3">
-        {packages.map((p) => {
-          const items = splitList(p.inclusions);
-          const frame = FRAME[p.packageTier] ?? "bg-sun";
-          return (
-            <article
-              key={p.packageId}
-              className={`flex flex-col rounded-[26px] border-2 border-ink p-3.5 shadow-[6px_8px_14px_rgba(0,0,0,0.25)] ${frame}`}
-            >
-              <div className="flex h-28 items-center justify-center rounded-[16px] bg-white/40 px-3 text-center">
-                <p className="text-lg font-bold">{TIERS[p.packageTier] ?? p.packageTier}</p>
-              </div>
-
-              <div className="mt-2 flex flex-1 flex-col rounded-[16px] bg-white px-4 py-4">
-                <h2 className="text-center text-[22px] leading-tight font-bold">{p.packageName}</h2>
-                <p className="mt-1 mb-3 text-center">
-                  <b className="text-[26px]">{money(p.basePricePerStudent)}</b>{" "}
-                  <span className="text-ink/70">per student</span>
-                </p>
-                {p.description && <p className="mb-3 text-sm italic">{p.description}</p>}
-                {items.length > 0 && (
-                  <ul className="mb-3 list-disc pl-5 text-sm">
-                    {items.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                )}
-                <p className="text-sm text-ink/70">
-                  {p.printSheetCount ? `${p.printSheetCount} print sheet${p.printSheetCount === 1 ? "" : "s"}` : ""}
-                  {p.printSheetCount && p.sizeSpecification ? ", " : ""}
-                  {p.sizeSpecification}
-                </p>
-                <p className="mb-3 text-sm text-ink/70">Bulk discount: {bulkText(p)}</p>
-                {p.addOns.length > 0 && (
-                  <div className="mb-3">
-                    <p className="text-sm font-bold">Add-ons</p>
-                    <ul className="text-sm">
-                      {p.addOns.map((a) => (
-                        <li key={a.addOnId}>
-                          {a.addOnName} ({money(a.price)})
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                <div className="mt-auto pt-2 text-center">
-                  <label className="mb-3 flex cursor-pointer items-center justify-center gap-2">
-                    <input
-                      type="checkbox"
-                      className="size-5 accent-ink"
-                      checked={picked.includes(p.packageId)}
-                      onChange={() => toggle(p.packageId)}
-                    />
-                    Compare
-                  </label>
-                  <ButtonLink to={`/estimate?package=${p.packageId}`} size="sm">
-                    Estimate cost
-                  </ButtonLink>
-                </div>
-              </div>
-            </article>
-          );
-        })}
+      <div className="mb-12 grid gap-8 sm:grid-cols-2 md:grid-cols-3">
+        {packages.map((p, i) => (
+          <PackageCard
+            key={p.packageId}
+            pkg={p}
+            index={i}
+            checked={picked.includes(p.packageId)}
+            onToggle={() => toggle(p.packageId)}
+          />
+        ))}
       </div>
 
       {packages.length > 1 && (
-        <div className="mt-8">
+        <div className="text-center">
           <Button disabled={picked.length < 2} onClick={() => setComparing(true)}>
             Compare selected ({picked.length})
           </Button>
-          {picked.length < 2 && <p className="mt-2 text-sm text-ink/70">Tick at least two packages to compare.</p>}
+          <p className="mt-2 text-sm text-ink/70">
+            {picked.length < 2
+              ? "Hover a card, then tick Compare on at least two packages."
+              : "Ready to compare."}
+          </p>
         </div>
       )}
       {comparing && chosen.length >= 2 && <CompareTable chosen={chosen} />}
-      {comparing && chosen.length < 2 && <Notice tone="warn" className="mt-4">Select at least two packages to compare.</Notice>}
-    </Page>
+      {comparing && chosen.length < 2 && (
+        <Notice tone="warn" className="mt-4">
+          Select at least two packages to compare.
+        </Notice>
+      )}
+    </section>
   );
 }
