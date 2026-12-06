@@ -13,7 +13,7 @@ import photoSpecial from "../assets/packages/special-package-a.jpg";
 const PHOTOS = [photoA, photoB, photoSpecial];
 const FRAMES = ["bg-sun", "bg-sun", "bg-tomato"];
 
-// From Mika's design; shown only when every package is a graduation one.
+// From Mika's design.
 const GRADUATION_INCLUSIONS = [
   "Full Hair and Make-up",
   "use of Toga and Accessories",
@@ -121,7 +121,7 @@ function PackageCard({ pkg, index, checked, onToggle }) {
 
           <div className={reveal}>
             <Link
-              to={`/estimate?package=${pkg.packageId}`}
+              to={`/packages/${pkg.packageId}`}
               className="mx-auto mt-2 block w-fit rounded-full bg-ink px-5 py-2 text-sm font-bold text-cream"
             >
               Show More
@@ -151,10 +151,6 @@ export default function Packages() {
   const packages = list.data ?? [];
   const chosen = packages.filter((p) => picked.includes(p.packageId));
 
-  // Mika's heading and inclusions only apply when every package is a graduation one.
-  const allGraduation =
-    packages.length > 0 && packages.every((p) => p.packageTier === "GRADUATION_PORTRAITS");
-
   function toggle(id) {
     setPicked((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
   }
@@ -171,7 +167,7 @@ export default function Packages() {
 
       {packages.length > 0 && (
         <>
-          {allGraduation && <h2 className="mb-4 text-[26px] font-bold">Graduation Packages</h2>}
+          <h2 className="mb-4 text-[26px] font-bold">Graduation Packages</h2>
           <div className="mb-12 grid gap-8 sm:grid-cols-2 md:grid-cols-3">
             {packages.map((p, i) => (
               <PackageCard
@@ -183,18 +179,16 @@ export default function Packages() {
               />
             ))}
           </div>
-          {allGraduation && (
-            <div className="mb-12">
-              <h3 className="mb-2 text-sm font-bold italic">ALL GRADUATION PACKAGES INCLUDE:</h3>
-              <ul className="columns-1 pl-5 text-sm italic sm:columns-2">
-                {GRADUATION_INCLUSIONS.map((item) => (
-                  <li key={item}>
-                    <b>FREE</b> {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <div className="mb-12">
+            <h3 className="mb-2 text-sm font-bold italic">ALL GRADUATION PACKAGES INCLUDE:</h3>
+            <ul className="columns-1 pl-5 text-sm italic sm:columns-2">
+              {GRADUATION_INCLUSIONS.map((item) => (
+                <li key={item}>
+                  <b>FREE</b> {item}
+                </li>
+              ))}
+            </ul>
+          </div>
         </>
       )}
 
