@@ -39,7 +39,7 @@ export default function AdminLayout() {
           </Link>
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2">
             <span className="text-right text-sm">Signed in as {admin.fullName}</span>
-            <Button size="sm" variant="secondary" className="border-cream text-cream hover:bg-cream/15" onClick={logout}>
+            <Button size="sm" variant="secondary" className="border-cream bg-cream text-ink hover:bg-sun" onClick={logout}>
               Log out
             </Button>
           </div>
