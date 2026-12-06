@@ -5,21 +5,18 @@ import { useAuth } from "../context/auth";
 import logo from "../assets/JBCircleLogo.png";
 
 const links = [
-  ["/admin", "Dashboard", true],
   ["/admin/bookings", "Bookings"],
-  ["/admin/slots", "Time slots"],
-  ["/admin/packages", "Packages"],
   ["/admin/quotations", "Quotations"],
-  ["/admin/print-orders", "Print orders"],
-  ["/admin/print-materials", "Print rates"],
+  ["/admin/print-orders", "Prints"],
+  ["/admin/packages", "Packages"],
 ];
 
-const linkClass = ({ isActive }) =>
-  `whitespace-nowrap rounded-full px-3.5 py-1.5 font-bold ${isActive ? "bg-sun text-ink" : "text-ink hover:bg-white/60"}`;
+const linkClass = (isActive) =>
+  `whitespace-nowrap px-2 py-1.5 font-bold ${isActive ? "text-clay underline underline-offset-4" : "text-ink hover:text-clay"}`;
 
 // Route guard. This only decides what to SHOW. The server enforces access on every API call.
 export default function AdminLayout() {
-  const { status, admin, logout } = useAuth();
+  const { status, logout } = useAuth();
   const location = useLocation();
 
   useEffect(() => {
@@ -40,16 +37,17 @@ export default function AdminLayout() {
             <span>JB Photography</span>
             <span className="rounded-full bg-sun px-2.5 py-0.5 text-xs font-bold">Admin</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm sm:inline">{admin.fullName}</span>
-            <Button size="sm" variant="secondary" onClick={logout}>Log out</Button>
-          </div>
-          <nav aria-label="Admin" className="flex w-full flex-wrap gap-1 border-t border-line pt-3">
+          <nav aria-label="Admin" className="flex flex-wrap items-center justify-end gap-4 text-sm">
             {links.map(([to, label, end]) => (
-              <NavLink key={to} to={to} end={end} className={linkClass}>
+              <NavLink key={to} to={to} end={end} className={({ isActive }) => linkClass(
+                isActive ||
+                  (to === "/admin/bookings" && location.pathname.startsWith("/admin/slots")) ||
+                  (to === "/admin/print-orders" && location.pathname.startsWith("/admin/print-materials")),
+              )}>
                 {label}
               </NavLink>
             ))}
+            <Button size="sm" variant="secondary" onClick={logout} className="rounded-full px-4 py-1.5 text-xs">Log out</Button>
           </nav>
         </div>
       </header>

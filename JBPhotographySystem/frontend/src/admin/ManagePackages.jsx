@@ -8,7 +8,6 @@ import {
   Loading,
   Modal,
   Notice,
-  PageHeader,
   SelectField,
   TextAreaField,
   TextField,
@@ -46,8 +45,10 @@ function validatePackage(f) {
 export default function ManagePackages() {
   usePageTitle("Packages (staff)");
   const list = useAsync((signal) => api.admin.packages.list({ signal }), "packages");
+  const pendingQuotations = useAsync((signal) => api.admin.quotations.list("PENDING", { signal }), "pending-package-quotations");
   const [filter, setFilter] = useState("ALL");
   const [search, setSearch] = useState("");
+  const [expandedPackage, setExpandedPackage] = useState(null);
   const [notice, setNotice] = useState(null);
   const [pkgForm, setPkgForm] = useState(null); // { id|null, values }
   const [addOnForm, setAddOnForm] = useState(null); // { packageId, id|null, values }
@@ -167,17 +168,23 @@ export default function ManagePackages() {
   });
 
   return (
-    <>
-      <PageHeader title="Photography packages" intro="Manage the packages clients can request a quotation for. Packages already used in quotations are deactivated instead of deleted.">
-        <div className="mt-4"><Button onClick={() => openPackage(null)}>Add a package</Button></div>
-      </PageHeader>
+    <section className="mx-auto max-w-[960px] pb-12">
+      <header className="mb-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h1 className="text-[36px] leading-none font-bold">Photography Packages</h1>
+          <p className="mt-2 text-sm">Manage the packages clients can request a quotation for.</p>
+        </div>
+        <label className="sr-only" htmlFor="package-search">Search package</label>
+        <input id="package-search" value={search} onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search package" className="w-full rounded-[14px] border-2 border-ink bg-white px-4 py-2.5 text-sm md:w-[260px]" />
+      </header>
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       {list.loading && !list.data && <Loading />}
       {list.error && <ErrorState error={list.error} onRetry={list.reload} />}
       {list.data && packages.length === 0 && <EmptyState title="No packages yet">Add your first package.</EmptyState>}
 
       {packages.length > 0 && (
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap gap-2" aria-label="Filter packages">
             {[["ALL", "All"], ["ACTIVE", `Active (${activeCount})`], ["INACTIVE", `Deactivated (${inactiveCount})`]].map(([value, label]) => (
               <button key={value} type="button" onClick={() => setFilter(value)}
@@ -187,9 +194,7 @@ export default function ManagePackages() {
               </button>
             ))}
           </div>
-          <label className="sr-only" htmlFor="package-search">Search packages</label>
-          <input id="package-search" value={search} onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search packages" className="w-full rounded-[14px] border-2 border-ink bg-white px-4 py-2.5 text-sm sm:max-w-[280px]" />
+          <button type="button" onClick={() => openPackage(null)} className="rounded-full bg-sun px-5 py-2 text-sm font-bold hover:bg-[#e8c64d]">Add a package</button>
         </div>
       )}
 
@@ -198,45 +203,17 @@ export default function ManagePackages() {
       )}
       <div className="grid gap-5">
         {visiblePackages.map((p) => (
-          <Card key={p.packageId} tone="white" className="border-2 border-ink p-6">
-            <div className="flex flex-wrap items-start gap-3">
-              <div className="mr-auto">
-                <p className="text-sm font-bold text-danger">{TIERS[p.packageTier]}{(p.isActive ?? p.active) === false && " (inactive)"}</p>
-                <h2 className="text-[24px] leading-tight font-bold">{p.packageName}</h2>
-                <p>{money(p.basePricePerStudent)} per student
-                  {p.bulkMinHeadcount && Number(p.bulkDiscountPercent) > 0 ? `, ${Number(p.bulkDiscountPercent)}% off from ${p.bulkMinHeadcount} students` : ""}</p>
-                {p.printSheetCount != null && <p className="text-sm text-ink/70">{p.printSheetCount} print sheets{p.sizeSpecification ? `, ${p.sizeSpecification}` : ""}</p>}
-              </div>
-              <div className="flex gap-2">
-                <Button size="sm" variant="secondary" onClick={() => openPackage(p)}>Edit</Button>
-                {(p.isActive ?? p.active) === false ? (
-                  <Button size="sm" variant="secondary" onClick={() => run(() => api.admin.packages.reactivate(p.packageId), "Package reactivated.")}>Reactivate</Button>
-                ) : (
-                  <Button size="sm" variant="secondary" onClick={() => setRemoving({ kind: "package", id: p.packageId, name: p.packageName })}>Delete</Button>
-                )}
-              </div>
-            </div>
-            <div className="mt-4 border-t border-ink/15 pt-3">
-              <div className="mb-2 flex items-center justify-between">
-                <h3 className="font-bold">Add-ons</h3>
-                <Button size="sm" variant="ghost" onClick={() => openAddOn(p.packageId, null)}>Add an add-on</Button>
-              </div>
-              {p.addOns.length === 0 && <p className="text-sm text-ink/70">No add-ons.</p>}
-              <ul>
-                {p.addOns.map((a) => (
-                  <li key={a.addOnId} className="flex flex-wrap items-center gap-2 py-1">
-                    <span className="mr-auto">{a.addOnName} ({money(a.price)}){(a.isActive ?? a.active) === false && " (inactive)"}</span>
-                    <Button size="sm" variant="ghost" onClick={() => openAddOn(p.packageId, a)}>Edit</Button>
-                    {(a.isActive ?? a.active) === false ? (
-                      <Button size="sm" variant="ghost" onClick={() => run(() => api.admin.packages.reactivateAddOn(a.addOnId), "Add-on reactivated.")}>Reactivate</Button>
-                    ) : (
-                      <Button size="sm" variant="ghost" onClick={() => setRemoving({ kind: "add-on", id: a.addOnId, name: a.addOnName })}>Delete</Button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </Card>
+          <PackageAdminCard key={p.packageId} pkg={p} pending={pendingQuotations.data ?? []}
+            pendingLoaded={Boolean(pendingQuotations.data)} onEdit={() => openPackage(p)}
+            onToggleAddOns={() => setExpandedPackage(expandedPackage === p.packageId ? null : p.packageId)}
+            expanded={expandedPackage === p.packageId}
+            onActivate={() => run(() => api.admin.packages.reactivate(p.packageId), "Package activated.")}
+            onDeactivate={() => setRemoving({ kind: "package", id: p.packageId, name: p.packageName })}
+            onAddAddOn={() => openAddOn(p.packageId, null)}
+            onEditAddOn={(a) => openAddOn(p.packageId, a)}
+            onActivateAddOn={(a) => run(() => api.admin.packages.reactivateAddOn(a.addOnId), "Add-on activated.")}
+            onDeactivateAddOn={(a) => setRemoving({ kind: "add-on", id: a.addOnId, name: a.addOnName })}
+          />
         ))}
       </div>
 
@@ -284,13 +261,60 @@ export default function ManagePackages() {
       <ConfirmDialog
         open={Boolean(removing)}
         danger
-        title={`Delete ${removing?.kind ?? ""}?`}
+        title={`Remove ${removing?.kind ?? ""}?`}
         message={removing ? `"${removing.name}" will be deleted, or deactivated if clients already used it in a quotation.` : ""}
-        confirmLabel="Delete"
+        confirmLabel="Remove"
         busy={removeBusy}
         onCancel={() => setRemoving(null)}
         onConfirm={confirmRemove}
       />
-    </>
+    </section>
+  );
+}
+
+function PackageAdminCard({ pkg: p, pending, pendingLoaded, onEdit, onToggleAddOns, expanded, onActivate, onDeactivate, onAddAddOn, onEditAddOn, onActivateAddOn, onDeactivateAddOn }) {
+  const pendingCount = pending.filter((quotation) => quotation.packageId === p.packageId).length;
+  const inactive = (p.isActive ?? p.active) === false;
+  return (
+    <Card tone="white" className="border-2 border-ink p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-[22px] leading-tight font-bold">{p.packageTier === "GRADUATION_PORTRAITS" ? "Graduation Package" : TIERS[p.packageTier]}: {p.packageName}</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="secondary" onClick={onEdit}>Edit</Button>
+                <Button size="sm" variant="ghost" onClick={onToggleAddOns}>
+                  {expanded ? "Hide add-ons" : "Manage add-ons"}
+                </Button>
+                {inactive ? (
+                  <Button size="sm" onClick={onActivate} className="bg-[#1f9d55] text-white hover:bg-[#168345]">Activate</Button>
+                ) : (
+                  <Button size="sm" variant="danger" disabled={pendingLoaded && pendingCount > 0} title={pendingCount > 0 ? "Cannot deactivate while quotations are pending" : undefined} onClick={onDeactivate}>Deactivate</Button>
+                )}
+              </div>
+            </div>
+            <div className="grid gap-2 text-sm sm:grid-cols-2">
+              <p><span className="text-ink/60">Pending quotations: </span><b>{pendingLoaded ? pendingCount : "…"}</b></p>
+              <p className="sm:text-right"><span className="text-ink/60">Base price: </span><b>{money(p.basePricePerStudent)} / student</b></p>
+              <p><span className="text-ink/60">Status: </span><b className={inactive ? "text-danger" : "text-[#1f9d55]"}>{inactive ? "Deactivated" : "Active"}</b></p>
+            </div>
+            {!inactive && pendingLoaded && pendingCount > 0 && <p className="mt-3 text-xs font-bold text-danger">This package cannot be deactivated while it has pending quotations.</p>}
+            {p.bulkMinHeadcount && Number(p.bulkDiscountPercent) > 0 && <p className="mt-2 text-sm text-ink/70">{Number(p.bulkDiscountPercent)}% bulk discount from {p.bulkMinHeadcount} students</p>}
+            {expanded && (
+              <div className="mt-4 border-t border-line pt-3">
+                <div className="mb-2 flex items-center justify-between"><h3 className="font-bold">Add-ons</h3><Button size="sm" variant="ghost" onClick={onAddAddOn}>Add an add-on</Button></div>
+                {p.addOns.length === 0 && <p className="text-sm text-ink/70">No add-ons.</p>}
+                <ul>{p.addOns.map((a) => (
+                  <li key={a.addOnId} className="flex flex-wrap items-center gap-2 py-1">
+                    <span className="mr-auto">{a.addOnName} ({money(a.price)}){(a.isActive ?? a.active) === false && " (inactive)"}</span>
+                    <Button size="sm" variant="ghost" onClick={() => onEditAddOn(a)}>Edit</Button>
+                    {(a.isActive ?? a.active) === false ? (
+                      <Button size="sm" variant="ghost" onClick={() => onActivateAddOn(a)}>Activate</Button>
+                    ) : (
+                      <Button size="sm" variant="ghost" onClick={() => onDeactivateAddOn(a)}>Deactivate</Button>
+                    )}
+                  </li>
+                ))}</ul>
+              </div>
+            )}
+          </Card>
   );
 }

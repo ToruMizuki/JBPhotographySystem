@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Button,
+  ButtonLink,
   EmptyState,
   ErrorState,
   Loading,
@@ -8,12 +9,8 @@ import {
   Notice,
   PageHeader,
   Row,
-  SelectField,
   StatusPill,
   StatusSteps,
-  Table,
-  Td,
-  Th,
 } from "../components/ui";
 import { api } from "../lib/api";
 import { PRINT_FLOW, PRINT_TYPES, STATUS } from "../lib/constants";
@@ -52,13 +49,14 @@ function Artwork({ code }) {
 export default function ManagePrintOrders() {
   usePageTitle("Print orders (staff)");
   const [status, setStatus] = useState("");
-  const list = useAsync((signal) => api.admin.printOrders.list(status, { signal }), status);
+  const list = useAsync((signal) => api.admin.printOrders.list("", { signal }), "print-orders");
   const [openCode, setOpenCode] = useState(null);
   const [notice, setNotice] = useState(null);
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const rows = list.data ?? [];
+  const visibleRows = rows.filter((row) => !status || row.status === status);
   const order = rows.find((o) => o.referenceCode === openCode) ?? null;
   const next = order ? PRINT_FLOW[PRINT_FLOW.indexOf(order.status) + 1] : null;
 
@@ -77,37 +75,42 @@ export default function ManagePrintOrders() {
   }
 
   return (
-    <>
-      <PageHeader title="Print orders" intro="Move each order forward one step at a time. Steps cannot be skipped." />
-      <div className="mb-4 max-w-xs">
-        <SelectField label="Show" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">All orders</option>
-          {PRINT_FLOW.map((s) => (<option key={s} value={s}>{STATUS[s].label}</option>))}
-        </SelectField>
+    <section className="mx-auto max-w-[960px] pb-12">
+      <PageHeader title="Print orders" intro="Move each order forward one step at a time. Steps cannot be skipped.">
+        <div className="mt-3"><ButtonLink to="/admin/print-materials" variant="secondary" size="sm">Manage print rates</ButtonLink></div>
+      </PageHeader>
+      <div className="mb-6 flex flex-wrap gap-2" aria-label="Filter print orders">
+        {["", ...PRINT_FLOW].map((value) => (
+          <button key={value || "ALL"} type="button" onClick={() => setStatus(value)} aria-pressed={status === value}
+            className={`rounded-full px-5 py-2 text-sm font-bold ${status === value ? "bg-ink text-cream" : "bg-sand text-ink hover:bg-sun"}`}>
+            {value ? STATUS[value].label : "All"}{value ? ` ${rows.filter((r) => r.status === value).length}` : ""}
+          </button>
+        ))}
       </div>
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       {list.loading && !list.data && <Loading />}
       {list.error && <ErrorState error={list.error} onRetry={list.reload} />}
-      {list.data && rows.length === 0 && <EmptyState title="No print orders">Nothing matches this filter.</EmptyState>}
+      {list.data && visibleRows.length === 0 && <EmptyState title="No print orders">Nothing matches this filter.</EmptyState>}
 
-      {rows.length > 0 && (
-        <Table label="Print orders">
-          <thead>
-            <tr><Th>Reference</Th><Th>Client</Th><Th>Order</Th><Th>Total</Th><Th>Status</Th><Th>Actions</Th></tr>
-          </thead>
-          <tbody>
-            {rows.map((o) => (
-              <tr key={o.printOrderId}>
-                <Td className="font-bold">{o.referenceCode}<br /><span className="text-sm font-normal text-ink/70">{formatDateTime(o.orderedAt)}</span></Td>
-                <Td>{o.clientName}<br /><span className="text-sm text-ink/70">{o.contactNumber}</span></Td>
-                <Td>{PRINT_TYPES[o.printType]}: {o.materialName}<br /><span className="text-sm text-ink/70">{o.widthFt != null ? `${o.widthFt} x ${o.heightFt} ft, ` : ""}qty {o.quantity}</span></Td>
-                <Td>{money(o.totalPrice)}</Td>
-                <Td><StatusPill value={o.status} /></Td>
-                <Td><Button size="sm" onClick={() => { setOpenCode(o.referenceCode); setFormError(""); }}>Open</Button></Td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
+      {visibleRows.length > 0 && (
+        <div className="grid gap-5">
+          {visibleRows.map((o) => (
+            <article key={o.printOrderId} className="rounded-[26px] border-2 border-ink bg-white p-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3"><h2 className="text-2xl leading-none font-bold">{o.referenceCode}</h2><StatusPill value={o.status} /></div>
+                <span className="text-xs text-ink/60">{formatDateTime(o.orderedAt)}</span>
+              </div>
+              <div className="grid gap-2 text-sm sm:grid-cols-2">
+                <p><span className="text-ink/60">Client: </span><b>{o.clientName}</b></p>
+                <p><span className="text-ink/60">Contact: </span><b>{o.contactNumber}</b></p>
+                <p><span className="text-ink/60">Order: </span>{PRINT_TYPES[o.printType]} · {o.materialName}</p>
+                <p><span className="text-ink/60">Quantity: </span>{o.widthFt != null ? `${o.widthFt} × ${o.heightFt} ft · ` : ""}{o.quantity}</p>
+                <p><span className="text-ink/60">Total: </span><b>{money(o.totalPrice)}</b></p>
+              </div>
+              <div className="mt-4 flex justify-end"><Button size="sm" onClick={() => { setOpenCode(o.referenceCode); setFormError(""); }}>Open order</Button></div>
+            </article>
+          ))}
+        </div>
       )}
 
       <Modal open={Boolean(order)} onClose={() => setOpenCode(null)} title={order ? `Order ${order.referenceCode}` : ""} wide>
@@ -144,6 +147,6 @@ export default function ManagePrintOrders() {
           </>
         )}
       </Modal>
-    </>
+    </section>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   Button,
+  ButtonLink,
   ConfirmDialog,
   EmptyState,
   ErrorState,
@@ -9,11 +10,8 @@ import {
   Notice,
   PageHeader,
   SelectField,
-  Table,
   TextAreaField,
   TextField,
-  Td,
-  Th,
 } from "../components/ui";
 import { api } from "../lib/api";
 import { PRINT_TYPES } from "../lib/constants";
@@ -125,8 +123,9 @@ export default function ManagePrintMaterials() {
   const tarpaulin = form?.values.printType === "TARPAULIN";
 
   return (
-    <>
+    <section className="mx-auto max-w-[960px] pb-12">
       <PageHeader title="Print rates and materials" intro="Prices and limits here are what clients see and what orders are checked against.">
+        <div className="mt-3"><ButtonLink to="/admin/print-orders" variant="secondary" size="sm">Back to print orders</ButtonLink></div>
         <div className="mt-4"><Button onClick={() => openForm(null)}>Add a material</Button></div>
       </PageHeader>
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
@@ -135,27 +134,30 @@ export default function ManagePrintMaterials() {
       {list.data && rows.length === 0 && <EmptyState title="No materials yet">Add a tarpaulin or mug material.</EmptyState>}
 
       {rows.length > 0 && (
-        <Table label="Print materials">
-          <thead>
-            <tr><Th>Material</Th><Th>Type</Th><Th>Price</Th><Th>Limits</Th><Th>Actions</Th></tr>
-          </thead>
-          <tbody>
-            {rows.map((m) => (
-              <tr key={m.materialId}>
-                <Td className="font-bold">{m.materialName}{!m.active && <span className="ml-2 text-sm font-normal text-ink/70">(inactive)</span>}<br /><span className="text-sm font-normal text-ink/70">{m.specification}</span></Td>
-                <Td>{PRINT_TYPES[m.printType]}</Td>
-                <Td>{money(m.unitPrice)} per {m.unitOfMeasure}{m.minCharge ? <><br /><span className="text-sm text-ink/70">min {money(m.minCharge)}</span></> : null}</Td>
-                <Td>{m.printType === "TARPAULIN" ? `W ${m.minWidthFt}-${m.maxWidthFt} ft, H ${m.minHeightFt}-${m.maxHeightFt} ft` : `${m.stockQuantity ?? 0} in stock`}</Td>
-                <Td>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="secondary" onClick={() => openForm(m)}>Edit</Button>
-                    <Button size="sm" variant="secondary" onClick={() => setRemoving(m)}>Delete</Button>
+        <div className="grid gap-5">
+          {rows.map((m) => (
+            <article key={m.materialId} className="rounded-[26px] border-2 border-ink bg-white p-6">
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-[22px] leading-tight font-bold">{m.materialName}</h2>
+                    <span className="rounded-full bg-sand px-3 py-0.5 text-xs font-bold">{PRINT_TYPES[m.printType]}</span>
+                    {!m.active && <span className="rounded-full bg-blush px-3 py-0.5 text-xs font-bold">Inactive</span>}
                   </div>
-                </Td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
+                  {m.specification && <p className="mt-1 text-sm text-ink/70">{m.specification}</p>}
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => openForm(m)}>Edit</Button>
+                  <Button size="sm" variant="danger" onClick={() => setRemoving(m)}>Remove</Button>
+                </div>
+              </div>
+              <div className="grid gap-2 text-sm sm:grid-cols-2">
+                <p><span className="text-ink/60">Price: </span><b>{money(m.unitPrice)}</b> per {m.unitOfMeasure}{m.minCharge ? ` · minimum ${money(m.minCharge)}` : ""}</p>
+                <p className="sm:text-right"><span className="text-ink/60">Limits: </span>{m.printType === "TARPAULIN" ? `W ${m.minWidthFt}–${m.maxWidthFt} ft, H ${m.minHeightFt}–${m.maxHeightFt} ft` : `${m.stockQuantity ?? 0} in stock`}</p>
+              </div>
+            </article>
+          ))}
+        </div>
       )}
 
       <Modal open={Boolean(form)} onClose={() => setForm(null)} title={form?.id ? "Edit material" : "Add a material"} wide>
@@ -205,6 +207,6 @@ export default function ManagePrintMaterials() {
           setRemoving(null);
         }}
       />
-    </>
+    </section>
   );
 }

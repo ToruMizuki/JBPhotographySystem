@@ -6,17 +6,15 @@ import {
   Loading,
   Modal,
   Notice,
-  PageHeader,
   Row,
   SelectField,
-  StatusPill,
   StatusSteps,
   TextAreaField,
   TextField,
 } from "../components/ui";
 import { api } from "../lib/api";
-import { QUOTATION_FLOW, STATUS } from "../lib/constants";
-import { formatDateTime, money } from "../lib/format";
+import { QUOTATION_FLOW, STATUS, TIERS } from "../lib/constants";
+import { money } from "../lib/format";
 import { useAsync, usePageTitle } from "../lib/hooks";
 import { priceError, textError, toDecimal } from "../lib/validators";
 
@@ -36,6 +34,11 @@ export default function ManageQuotations() {
   const [notice, setNotice] = useState(null);
 
   const rows = list.data ?? [];
+  const statusStyle = {
+    PENDING: "bg-sun text-ink",
+    QUOTED: "bg-[#1f9d55] text-white",
+    CLOSED: "bg-[#e2342f] text-white",
+  };
   const visibleRows = rows.filter((row) =>
     (status === "" || row.status === status) &&
     `${row.referenceCode} ${row.clientName} ${row.packageName}`.toLowerCase().includes(search.trim().toLowerCase()),
@@ -85,20 +88,25 @@ export default function ManageQuotations() {
   }
 
   return (
-    <>
-      <PageHeader title="Quotation requests" intro="Review each request, set the final price, and move it from Pending to Quoted to Closed." />
+    <section className="mx-auto max-w-[960px] pb-12">
+      <header className="mb-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h1 className="text-[36px] leading-none font-bold">Quotation Requests</h1>
+          <p className="mt-2 text-sm">Review client requests and respond with a final price.</p>
+        </div>
+        <label className="sr-only" htmlFor="quotation-search">Search quotations</label>
+        <input id="quotation-search" value={search} onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search code, name or package" className="w-full rounded-[14px] border-2 border-ink bg-white px-4 py-2.5 text-sm md:w-[280px]" />
+      </header>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-2" aria-label="Filter quotation requests">
           {["", ...QUOTATION_FLOW].map((value) => (
             <button key={value || "ALL"} type="button" onClick={() => setStatus(value)} aria-pressed={status === value}
               className={`rounded-full px-5 py-2 text-sm font-bold ${status === value ? "bg-ink text-cream" : "bg-sand text-ink hover:bg-sun"}`}>
-              {value ? STATUS[value].label : "All"}{value ? ` (${rows.filter((r) => r.status === value).length})` : ` (${rows.length})`}
+              {value ? STATUS[value].label : "All"}{value ? ` ${rows.filter((r) => r.status === value).length}` : ""}
             </button>
           ))}
         </div>
-        <label className="sr-only" htmlFor="quotation-search">Search quotations</label>
-        <input id="quotation-search" value={search} onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search code, name or package" className="w-full rounded-[14px] border-2 border-ink bg-white px-4 py-2.5 text-sm sm:max-w-[280px]" />
       </div>
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       {list.loading && !list.data && <Loading />}
@@ -108,25 +116,23 @@ export default function ManageQuotations() {
       {visibleRows.length > 0 && (
         <div className="grid gap-5">
           {visibleRows.map((r) => (
-            <article key={r.quotationId} className="rounded-[26px] border-2 border-ink bg-white p-6 transition-shadow hover:shadow-[6px_8px_14px_rgba(0,0,0,0.16)]">
+            <button key={r.quotationId} type="button" onClick={() => open(r)}
+              className="block w-full rounded-[26px] border-2 border-ink bg-white p-6 text-left transition-shadow hover:shadow-[6px_8px_14px_rgba(0,0,0,0.16)]">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3"><h2 className="text-2xl leading-none font-bold">{r.referenceCode}</h2><StatusPill value={r.status} /></div>
-                <h3 className="text-lg font-bold italic">{r.packageName}</h3>
+                <div className="flex items-center gap-3"><span className="text-2xl leading-none font-bold">{r.referenceCode}</span><span className={`rounded-full px-3 py-0.5 text-xs font-bold ${statusStyle[r.status]}`}>{STATUS[r.status]?.label ?? r.status}</span></div>
+                <span className="text-lg font-bold italic">{TIERS[r.packageTier] ? `${TIERS[r.packageTier]}: ` : ""}{r.packageName}</span>
               </div>
               <div className="grid gap-3 text-sm sm:grid-cols-2">
                 <div className="grid gap-2">
-                  <p><span className="text-ink/60">Name: </span><b>{r.clientName}</b>{r.organization ? ` · ${r.organization}` : ""}</p>
-                  <p><span className="text-ink/60">Headcount: </span><b>{r.headcount} students</b></p>
-                  <p><span className="text-ink/60">Contact: </span>{r.contactNumber}</p>
+                  <p><span className="text-ink/60">Name: </span><b>{r.clientName}</b></p>
+                  <p><span className="text-ink/60">Headcount: </span><b>{r.headcount}</b></p>
                 </div>
                 <div className="grid gap-2 sm:text-right">
                   <p><span className="text-ink/60">Estimated price: </span><b>{money(r.estimatedTotal)}</b></p>
-                  {r.finalPrice != null && <p><span className="text-ink/60">Final price: </span><b>{money(r.finalPrice)}</b></p>}
-                  <p className="text-xs text-ink/60">{formatDateTime(r.submittedAt)}</p>
+                  <p className="text-xs text-ink/60">{new Date(r.submittedAt).toLocaleDateString("en-PH", { dateStyle: "long" })}</p>
                 </div>
               </div>
-              <div className="mt-5 flex justify-end"><Button size="sm" variant={r.status === "CLOSED" ? "secondary" : "primary"} onClick={() => open(r)}>{r.status === "CLOSED" ? "View request" : "Review request"}</Button></div>
-            </article>
+            </button>
           ))}
         </div>
       )}
@@ -189,6 +195,6 @@ export default function ManageQuotations() {
           </>
         )}
       </Modal>
-    </>
+    </section>
   );
 }
