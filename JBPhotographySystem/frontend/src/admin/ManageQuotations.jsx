@@ -29,6 +29,8 @@ export default function ManageQuotations() {
   const list = useAsync((signal) => api.admin.quotations.list(status, { signal }), status);
   const [openId, setOpenId] = useState(null);
   const [finalPrice, setFinalPrice] = useState("");
+  // "quote": Pending -> Quoted, "correct": fix the price while Quoted, "close": Quoted -> Closed
+  const [action, setAction] = useState(null);
   const [remarks, setRemarks] = useState("");
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
@@ -37,12 +39,14 @@ export default function ManageQuotations() {
 
   const rows = list.data ?? [];
   const q = rows.find((r) => r.quotationId === openId) ?? null;
-  const next = q ? QUOTATION_FLOW[QUOTATION_FLOW.indexOf(q.status) + 1] : null;
+  const next = action === "close" ? "CLOSED" : action ? "QUOTED" : null;
+  const needsPrice = action === "quote" || action === "correct";
 
   function open(row) {
     setOpenId(row.quotationId);
     setFinalPrice(String(row.finalPrice ?? row.estimatedTotal ?? ""));
     setRemarks(row.remarks ?? "");
+    setAction(row.status === "PENDING" ? "quote" : row.status === "QUOTED" ? "close" : null);
     setErrors({});
     setFormError("");
   }
@@ -51,8 +55,7 @@ export default function ManageQuotations() {
     e.preventDefault();
     setFormError("");
     const found = {
-      finalPrice:
-        next === "QUOTED" || finalPrice.trim() ? priceError(finalPrice, { label: "Final price" }) : "",
+      finalPrice: needsPrice ? priceError(finalPrice, { label: "Final price" }) : "",
       remarks: textError(remarks, { label: "Remarks", max: 255, required: false }),
     };
     setErrors(found);
@@ -61,10 +64,15 @@ export default function ManageQuotations() {
     try {
       await api.admin.quotations.review(q.quotationId, {
         status: next,
-        finalPrice: finalPrice.trim() ? toDecimal(finalPrice) : null,
-        remarks: remarks.trim() || null,
+        // The server refuses a price change when closing, so it is only sent when it applies.
+        finalPrice: needsPrice ? toDecimal(finalPrice) : null,
+        // An empty string clears the saved remarks; null would leave them unchanged.
+        remarks: remarks.trim(),
       });
-      setNotice({ tone: "success", text: `${q.referenceCode} is now ${STATUS[next].label}.` });
+      setNotice({
+        tone: "success",
+        text: action === "correct" ? `${q.referenceCode} price corrected.` : `${q.referenceCode} is now ${STATUS[next].label}.`,
+      });
       setOpenId(null);
       list.reload();
     } catch (err) {
@@ -124,7 +132,7 @@ export default function ManageQuotations() {
               <Row label="Bulk discount">{Number(q.discountAmount) > 0 ? `- ${money(q.discountAmount)}` : "None"}</Row>
               <Row label="Estimated total">{money(q.estimatedTotal)}</Row>
               {q.finalPrice != null && <Row label="Final price">{money(q.finalPrice)}</Row>}
-              {q.reviewedByName && <Row label="Last handled by">{q.reviewedByName}</Row>}
+              {q.handledByName && <Row label="Last handled by">{q.handledByName}</Row>}
             </div>
             {q.clientNotes && (
               <div className="mb-4">
@@ -132,24 +140,32 @@ export default function ManageQuotations() {
                 <p className="break-words whitespace-pre-wrap">{q.clientNotes}</p>
               </div>
             )}
-            {next ? (
+            {action ? (
               <form onSubmit={submit} noValidate>
-                <h3 className="mb-2 text-[20px] font-bold">Move to {STATUS[next].label}</h3>
-                <TextField
-                  label="Final price (PHP)"
-                  optional={next !== "QUOTED"}
-                  inputMode="decimal"
-                  value={finalPrice}
-                  onChange={(e) => setFinalPrice(e.target.value)}
-                  error={errors.finalPrice}
-                  hint={next === "QUOTED" ? "Required before a request can be marked Quoted." : undefined}
-                  maxLength={11}
-                />
-                <TextAreaField label="Remarks" optional value={remarks} onChange={(e) => setRemarks(e.target.value)} error={errors.remarks} maxLength={255} />
+                {q.status === "QUOTED" ? (
+                  <SelectField label="What do you want to do?" value={action} onChange={(e) => { setAction(e.target.value); setErrors({}); }}>
+                    <option value="close">Close this request</option>
+                    <option value="correct">Correct the final price</option>
+                  </SelectField>
+                ) : (
+                  <h3 className="mb-2 text-[20px] font-bold">Move to Quoted</h3>
+                )}
+                {needsPrice && (
+                  <TextField
+                    label="Final price (PHP)"
+                    inputMode="decimal"
+                    value={finalPrice}
+                    onChange={(e) => setFinalPrice(e.target.value)}
+                    error={errors.finalPrice}
+                    hint="Must be greater than zero. The client sees this as the final price."
+                    maxLength={11}
+                  />
+                )}
+                <TextAreaField label="Remarks (staff only)" optional hint="Never shown to the client. Clear the box to remove saved remarks." value={remarks} onChange={(e) => setRemarks(e.target.value)} error={errors.remarks} maxLength={255} />
                 {formError && <Notice tone="error">{formError}</Notice>}
                 <div className="flex flex-wrap justify-end gap-3">
                   <Button variant="secondary" onClick={() => setOpenId(null)}>Cancel</Button>
-                  <Button type="submit" busy={busy}>Mark as {STATUS[next].label}</Button>
+                  <Button type="submit" busy={busy}>{action === "correct" ? "Save corrected price" : action === "close" ? "Close request" : "Mark as Quoted"}</Button>
                 </div>
               </form>
             ) : (

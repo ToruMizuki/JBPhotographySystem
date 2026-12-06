@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import AdminLogin from "../components/AdminLogin";
+import AdminRegister from "../components/AdminRegister";
 import { AuthProvider } from "../context/AuthProvider";
 import AdminLayout from "./AdminLayout";
 import Dashboard from "./Dashboard";
@@ -15,6 +16,7 @@ export default function AdminArea() {
     <AuthProvider>
       <Routes>
         <Route path="login" element={<AdminLogin />} />
+        <Route path="register" element={<AdminRegister />} />
         <Route element={<AdminLayout />}>
           <Route index element={<Dashboard />} />
           <Route path="bookings" element={<ManageBookings />} />

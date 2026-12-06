@@ -7,10 +7,20 @@ export const MAX_ARTWORK_BYTES = 10 * 1024 * 1024;
 export const MAX_PRINT_QUANTITY = 1000;
 
 // "bk-0012" -> { code: "BK-0012", kind: "BK" }. Anything else -> null.
+// Quotation codes are Q-0012 now; older ones were issued as QT-0012, so both are accepted.
 export function normalizeRef(input) {
   const code = String(input ?? "").trim().toUpperCase();
-  const match = /^(BK|PO|QT)-\d{4,12}$/.exec(code);
-  return match ? { code, kind: match[1] } : null;
+  const match = /^(BK|PO|QT|Q)-\d{4,12}$/.exec(code);
+  if (!match) return null;
+  return { code, kind: match[1] === "Q" ? "QT" : match[1] };
+}
+
+// The booking API only accepts the new format, for example Q-0012.
+export function quotationCodeError(value) {
+  const text = String(value ?? "").trim();
+  if (!text) return "Enter the quotation reference code.";
+  if (!/^Q-\d{4,}$/i.test(text)) return "Use the code from your quotation, for example Q-0012.";
+  return "";
 }
 
 export function textError(value, { label, max, required = true }) {

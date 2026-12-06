@@ -1,6 +1,7 @@
 export const BOOKING_TYPES = {
   SCHOOL_EVENT: "School event coverage",
   STUDIO_SESSION: "Studio session",
+  REFER_TO_QUOTED_PACKAGE: "Booking from a quotation",
 };
 
 export const TIERS = {

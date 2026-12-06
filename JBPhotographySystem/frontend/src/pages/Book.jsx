@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import OpenDateCalendar from "../components/OpenDateCalendar";
 import {
   Button,
@@ -14,18 +15,22 @@ import {
   Row,
   SelectField,
   StatusPill,
+  TextAreaField,
   TextField,
 } from "../components/ui";
 import { api } from "../lib/api";
 import { BOOKING_TYPES } from "../lib/constants";
 import { formatDate, timeRange } from "../lib/format";
 import { useAsync, usePageTitle } from "../lib/hooks";
-import { phoneError, textError } from "../lib/validators";
+import { phoneError, quotationCodeError, textError } from "../lib/validators";
 
-const emptyForm = { clientName: "", contactNumber: "", bookingType: "", venueDetails: "" };
+const emptyForm = { clientName: "", contactNumber: "", bookingType: "", clientNotes: "", quotationRefCode: "" };
 
 export default function Book() {
   usePageTitle("Book a shoot");
+  // The tracking page links here with ?quotation=Q-0012 once a quotation is ready to book.
+  const [searchParams] = useSearchParams();
+  const quotationParam = (searchParams.get("quotation") ?? "").trim().slice(0, 20);
   const dates = useAsync((signal) => api.slots.dates({ signal }), "dates");
   const [date, setDate] = useState(null);
   const slots = useAsync(
@@ -33,7 +38,11 @@ export default function Book() {
     date ?? "none",
   );
   const [slotId, setSlotId] = useState(null);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(() =>
+    quotationParam
+      ? { ...emptyForm, bookingType: "REFER_TO_QUOTED_PACKAGE", quotationRefCode: quotationParam.toUpperCase() }
+      : emptyForm,
+  );
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -56,15 +65,15 @@ export default function Book() {
   async function handleSubmit(e) {
     e.preventDefault();
     setFormError("");
+    const quoted = form.bookingType === "REFER_TO_QUOTED_PACKAGE";
     const next = {
       clientName: textError(form.clientName, { label: "Client name", max: 100 }),
       contactNumber: phoneError(form.contactNumber),
       bookingType: form.bookingType ? "" : "Choose a booking type.",
-      venueDetails: textError(form.venueDetails, {
-        label: "Venue details",
-        max: 255,
-        required: form.bookingType === "SCHOOL_EVENT",
-      }),
+      clientNotes: quoted
+        ? ""
+        : textError(form.clientNotes, { label: "Notes about your shoot", max: 1000 }),
+      quotationRefCode: quoted ? quotationCodeError(form.quotationRefCode) : "",
       slot: slot ? "" : "Pick a date and a time slot.",
     };
     setErrors(next);
@@ -79,7 +88,8 @@ export default function Book() {
         clientName: form.clientName.trim(),
         contactNumber: form.contactNumber.trim(),
         bookingType: form.bookingType,
-        venueDetails: form.venueDetails.trim() || null,
+        clientNotes: quoted ? null : form.clientNotes.trim(),
+        quotationRefCode: quoted ? form.quotationRefCode.trim().toUpperCase() : null,
         slotId: slot.id,
       });
       setDone(result);
@@ -114,7 +124,8 @@ export default function Book() {
           <Row label="Type">{BOOKING_TYPES[done.bookingType]}</Row>
           <Row label="Date">{formatDate(done.slotDate)}</Row>
           <Row label="Time">{timeRange(done.startTime, done.endTime)}</Row>
-          <Row label="Venue">{done.venueDetails || "Not specified"}</Row>
+          {done.quotationRefCode && <Row label="Quotation">{done.quotationRefCode}</Row>}
+          {done.clientNotes && <Row label="Notes">{done.clientNotes}</Row>}
           <p className="mt-4">
             Your time slot is held while the studio reviews the request. It is only final once the
             status changes to Confirmed.
@@ -216,15 +227,29 @@ export default function Book() {
                 </option>
               ))}
             </SelectField>
-            <TextField
-              label="Venue details"
-              optional={form.bookingType !== "SCHOOL_EVENT"}
-              value={form.venueDetails}
-              onChange={(e) => setField("venueDetails", e.target.value)}
-              error={errors.venueDetails}
-              hint={form.bookingType === "SCHOOL_EVENT" ? "Required for school event coverage." : undefined}
-              maxLength={255}
-            />
+            {form.bookingType === "REFER_TO_QUOTED_PACKAGE" ? (
+              <TextField
+                label="Quotation reference code"
+                value={form.quotationRefCode}
+                onChange={(e) => setField("quotationRefCode", e.target.value)}
+                error={errors.quotationRefCode}
+                hint="The Q- code from your quotation, for example Q-0012."
+                placeholder="Q-0012"
+                maxLength={20}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
+            ) : (
+              <TextAreaField
+                label="Notes about your shoot"
+                value={form.clientNotes}
+                onChange={(e) => setField("clientNotes", e.target.value)}
+                error={errors.clientNotes}
+                hint="Venue, number of people, and what you want photographed."
+                maxLength={1000}
+              />
+            )}
             {formError && <Notice tone="error">{formError}</Notice>}
             <Button type="submit" busy={busy} busyLabel="Sending request...">
               Send booking request

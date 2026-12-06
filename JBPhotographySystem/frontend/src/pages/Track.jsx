@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Button,
+  ButtonLink,
   Card,
   ErrorState,
   Loading,
@@ -28,7 +29,8 @@ function BookingResult({ data }) {
       <StatusSteps flow={BOOKING_FLOW} current={data.status} />
       <Row label="Date">{formatDate(data.slotDate)}</Row>
       <Row label="Time">{timeRange(data.startTime, data.endTime)}</Row>
-      <Row label="Venue">{data.venueDetails || "Not specified"}</Row>
+      {data.quotationRefCode && <Row label="Quotation">{data.quotationRefCode}</Row>}
+      {data.clientNotes && <Row label="Notes">{data.clientNotes}</Row>}
     </Card>
   );
 }
@@ -57,9 +59,19 @@ function QuotationResult({ data }) {
       <StatusSteps flow={QUOTATION_FLOW} current={data.status} />
       <Row label="Package">{data.packageName}</Row>
       <Row label="Students">{data.headcount}</Row>
+      {data.addOns?.map((a) => (
+        <Row key={a.addOnId} label={`Add-on: ${a.addOnName}`}>{money(a.priceAtQuotation)}</Row>
+      ))}
       <Row label="Estimated total">{money(data.estimatedTotal)}</Row>
-      {data.finalPrice != null && <Row label="Studio quote">{money(data.finalPrice)}</Row>}
+      {data.finalPrice != null && <Row label="Final price">{money(data.finalPrice)}</Row>}
+      {data.clientNotes && <Row label="Your notes">{data.clientNotes}</Row>}
       <Row label="Submitted">{formatDateTime(data.submittedAt)}</Row>
+      {data.canBook && (
+        <div className="mt-4">
+          <p className="mb-2 font-bold">Your quotation is ready. You can now book your shoot.</p>
+          <ButtonLink to={`/book?quotation=${encodeURIComponent(data.referenceCode)}`}>Book this package</ButtonLink>
+        </div>
+      )}
     </Card>
   );
 }
@@ -85,7 +97,7 @@ export default function Track() {
     e.preventDefault();
     const parsed = normalizeRef(code);
     if (!parsed) {
-      setInputError("Enter a code like BK-0012 (booking), PO-0012 (print order) or QT-0012 (quotation).");
+      setInputError("Enter a code like BK-0012 (booking), PO-0012 (print order) or Q-0012 (quotation).");
       return;
     }
     setInputError("");
@@ -111,7 +123,7 @@ export default function Track() {
         <Button type="submit">Track</Button>
       </form>
 
-      {param && !ref && <Notice tone="error">That reference code is not in a valid format. Use a code like BK-0012, PO-0012 or QT-0012.</Notice>}
+      {param && !ref && <Notice tone="error">That reference code is not in a valid format. Use a code like BK-0012, PO-0012 or Q-0012.</Notice>}
       {ref && lookup.loading && <Loading label="Looking up your request..." />}
       {ref && notFound && <Notice tone="error">We could not find that code. Check it and try again.</Notice>}
       {ref && lookup.error && !notFound && <ErrorState error={lookup.error} onRetry={lookup.reload} />}

@@ -23,7 +23,7 @@ import { sleep, useAsync, usePageTitle } from "../lib/hooks";
 import { emailError, intError, phoneError, textError } from "../lib/validators";
 
 const MAX_HEADCOUNT = 100000;
-const emptyContact = { clientName: "", organization: "", contactNumber: "", email: "", remarks: "" };
+const emptyContact = { clientName: "", organization: "", contactNumber: "", email: "", clientNotes: "" };
 
 export default function Estimate() {
   usePageTitle("Estimate cost");
@@ -72,7 +72,7 @@ export default function Estimate() {
       organization: textError(contact.organization, { label: "School or organization", max: 255, required: false }),
       contactNumber: phoneError(contact.contactNumber),
       email: emailError(contact.email),
-      remarks: textError(contact.remarks, { label: "Notes", max: 1000, required: false }),
+      clientNotes: textError(contact.clientNotes, { label: "Notes", max: 1000, required: false }),
     };
     setErrors(next);
     if (Object.values(next).some(Boolean)) {
@@ -89,7 +89,7 @@ export default function Estimate() {
         organization: contact.organization.trim() || null,
         contactNumber: contact.contactNumber.trim(),
         email: contact.email.trim() || null,
-        remarks: contact.remarks.trim() || null,
+        clientNotes: contact.clientNotes.trim() || null,
       });
       setDone(response);
     } catch (err) {
@@ -211,7 +211,7 @@ export default function Estimate() {
                 <TextField label="Contact number" type="tel" value={contact.contactNumber} onChange={(e) => setField("contactNumber", e.target.value)} error={errors.contactNumber} autoComplete="tel" maxLength={20} />
                 <TextField label="Email" optional type="email" value={contact.email} onChange={(e) => setField("email", e.target.value)} error={errors.email} autoComplete="email" maxLength={255} />
               </div>
-              <TextAreaField label="Notes for the studio" optional value={contact.remarks} onChange={(e) => setField("remarks", e.target.value)} error={errors.remarks} maxLength={1000} />
+              <TextAreaField label="Notes for the studio" optional value={contact.clientNotes} onChange={(e) => setField("clientNotes", e.target.value)} error={errors.clientNotes} maxLength={1000} />
               {formError && <Notice tone="error">{formError}</Notice>}
               <Button type="submit" busy={busy} busyLabel="Sending request...">
                 Send quotation request

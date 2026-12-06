@@ -177,7 +177,11 @@ export default function ManagePackages() {
               </div>
               <div className="flex gap-2">
                 <Button size="sm" variant="secondary" onClick={() => openPackage(p)}>Edit</Button>
-                <Button size="sm" variant="secondary" onClick={() => setRemoving({ kind: "package", id: p.packageId, name: p.packageName })}>Delete</Button>
+                {(p.isActive ?? p.active) === false ? (
+                  <Button size="sm" variant="secondary" onClick={() => run(() => api.admin.packages.reactivate(p.packageId), "Package reactivated.")}>Reactivate</Button>
+                ) : (
+                  <Button size="sm" variant="secondary" onClick={() => setRemoving({ kind: "package", id: p.packageId, name: p.packageName })}>Delete</Button>
+                )}
               </div>
             </div>
             <div className="mt-4 border-t border-ink/15 pt-3">
@@ -191,7 +195,11 @@ export default function ManagePackages() {
                   <li key={a.addOnId} className="flex flex-wrap items-center gap-2 py-1">
                     <span className="mr-auto">{a.addOnName} ({money(a.price)}){(a.isActive ?? a.active) === false && " (inactive)"}</span>
                     <Button size="sm" variant="ghost" onClick={() => openAddOn(p.packageId, a)}>Edit</Button>
-                    <Button size="sm" variant="ghost" onClick={() => setRemoving({ kind: "add-on", id: a.addOnId, name: a.addOnName })}>Delete</Button>
+                    {(a.isActive ?? a.active) === false ? (
+                      <Button size="sm" variant="ghost" onClick={() => run(() => api.admin.packages.reactivateAddOn(a.addOnId), "Add-on reactivated.")}>Reactivate</Button>
+                    ) : (
+                      <Button size="sm" variant="ghost" onClick={() => setRemoving({ kind: "add-on", id: a.addOnId, name: a.addOnName })}>Delete</Button>
+                    )}
                   </li>
                 ))}
               </ul>

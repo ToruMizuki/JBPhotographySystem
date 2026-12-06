@@ -140,6 +140,7 @@ export const api = {
     login: (data, o) => send("POST", "/admin/login", data, { ...o, auth: false }),
     logout: (o) => send("POST", "/admin/logout", undefined, { ...o, auth: false }),
     me: (o) => get("/admin/me", { ...o, auth: false }),
+    register: (data, o) => send("POST", "/admin/register", data, { ...o, auth: false }),
     bookings: {
       list: (status, o) => get(`/admin/bookings${query({ status })}`, o),
       confirm: (code, o) => send("PUT", `/admin/bookings/${seg(code)}/confirm`, undefined, o),
@@ -159,10 +160,13 @@ export const api = {
       create: (data, o) => send("POST", "/admin/packages", data, o),
       update: (id, data, o) => send("PUT", `/admin/packages/${seg(id)}`, data, o),
       remove: (id, o) => send("DELETE", `/admin/packages/${seg(id)}`, undefined, o),
+      reactivate: (id, o) => send("PUT", `/admin/packages/${seg(id)}/reactivate`, undefined, o),
       createAddOn: (packageId, data, o) =>
         send("POST", `/admin/packages/${seg(packageId)}/add-ons`, data, o),
       updateAddOn: (id, data, o) => send("PUT", `/admin/packages/add-ons/${seg(id)}`, data, o),
       removeAddOn: (id, o) => send("DELETE", `/admin/packages/add-ons/${seg(id)}`, undefined, o),
+      reactivateAddOn: (id, o) =>
+        send("PUT", `/admin/packages/add-ons/${seg(id)}/reactivate`, undefined, o),
     },
     quotations: {
       list: (status, o) => get(`/admin/quotations${query({ status })}`, o),

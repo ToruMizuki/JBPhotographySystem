@@ -111,6 +111,9 @@ export default function AdminLogin() {
         <b className="text-[22px]">JB Photography</b>
         <h1 className="mt-3.5 mb-1.5 text-[42px] leading-none font-bold">Studio login</h1>
         <p className="mb-5">For studio staff only.</p>
+        {location.state?.registered && (
+          <Notice tone="success">Account created. You can log in now.</Notice>
+        )}
         {notice && <Notice tone="warn">{notice}</Notice>}
         <TextField
           label="Username"
@@ -147,6 +150,11 @@ export default function AdminLogin() {
           </p>
         )}
         <p className="mt-5 text-sm">
+          <Link to="/admin/register" className="underline">
+            New staff member? Create an account
+          </Link>
+        </p>
+        <p className="mt-2 text-sm">
           <Link to="/" className="underline">
             Back to the public site
           </Link>

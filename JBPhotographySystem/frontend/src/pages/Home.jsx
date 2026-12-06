@@ -16,7 +16,7 @@ export default function Home() {
     e.preventDefault();
     const ref = normalizeRef(code);
     if (!ref) {
-      setError("Enter a code like BK-0012, PO-0012 or QT-0012.");
+      setError("Enter a code like BK-0012, PO-0012 or Q-0012.");
       return;
     }
     navigate(`/track/${ref.code}`);

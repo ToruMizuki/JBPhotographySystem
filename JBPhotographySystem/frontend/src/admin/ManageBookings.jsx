@@ -82,7 +82,7 @@ export default function ManageBookings() {
             <tr>
               <Th>Reference</Th>
               <Th>Client</Th>
-              <Th>Type and venue</Th>
+              <Th>Type and notes</Th>
               <Th>Date and time</Th>
               <Th>Status</Th>
               <Th>Actions</Th>
@@ -93,7 +93,7 @@ export default function ManageBookings() {
               <tr key={b.id}>
                 <Td className="font-bold">{b.referenceCode}<br /><span className="text-sm font-normal text-ink/70">{formatDateTime(b.createdAt)}</span></Td>
                 <Td>{b.clientName}<br /><span className="text-sm text-ink/70">{b.contactNumber}</span></Td>
-                <Td>{BOOKING_TYPES[b.bookingType]}<br /><span className="text-sm text-ink/70">{b.venueDetails || "No venue"}</span></Td>
+                <Td>{BOOKING_TYPES[b.bookingType]}<br /><span className="text-sm text-ink/70">{b.quotationRefCode ? `Quotation ${b.quotationRefCode}` : b.clientNotes || "No notes"}</span></Td>
                 <Td>{formatDate(b.slotDate)}<br />{timeRange(b.startTime, b.endTime)}</Td>
                 <Td>
                   <StatusPill value={b.status} />
