@@ -46,6 +46,8 @@ function validatePackage(f) {
 export default function ManagePackages() {
   usePageTitle("Packages (staff)");
   const list = useAsync((signal) => api.admin.packages.list({ signal }), "packages");
+  const [filter, setFilter] = useState("ALL");
+  const [search, setSearch] = useState("");
   const [notice, setNotice] = useState(null);
   const [pkgForm, setPkgForm] = useState(null); // { id|null, values }
   const [addOnForm, setAddOnForm] = useState(null); // { packageId, id|null, values }
@@ -153,10 +155,20 @@ export default function ManagePackages() {
   const setPkg = (name, value) => setPkgForm((f) => ({ ...f, values: { ...f.values, [name]: value } }));
   const setAdd = (name, value) => setAddOnForm((f) => ({ ...f, values: { ...f.values, [name]: value } }));
   const packages = list.data ?? [];
+  const activeCount = packages.filter((p) => (p.isActive ?? p.active) !== false).length;
+  const inactiveCount = packages.length - activeCount;
+  const visiblePackages = packages.filter((p) => {
+    const active = (p.isActive ?? p.active) !== false;
+    const matchesStatus = filter === "ALL" || (filter === "ACTIVE" ? active : !active);
+    const matchesSearch = `${p.packageName} ${TIERS[p.packageTier] ?? p.packageTier}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase());
+    return matchesStatus && matchesSearch;
+  });
 
   return (
     <>
-      <PageHeader title="Photography packages" intro="Add, edit or remove packages and their add-ons. Ones already used in quotations are deactivated instead of deleted.">
+      <PageHeader title="Photography packages" intro="Manage the packages clients can request a quotation for. Packages already used in quotations are deactivated instead of deleted.">
         <div className="mt-4"><Button onClick={() => openPackage(null)}>Add a package</Button></div>
       </PageHeader>
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
@@ -164,9 +176,29 @@ export default function ManagePackages() {
       {list.error && <ErrorState error={list.error} onRetry={list.reload} />}
       {list.data && packages.length === 0 && <EmptyState title="No packages yet">Add your first package.</EmptyState>}
 
-      <div className="grid gap-4">
-        {packages.map((p) => (
-          <Card key={p.packageId} tone="white">
+      {packages.length > 0 && (
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap gap-2" aria-label="Filter packages">
+            {[["ALL", "All"], ["ACTIVE", `Active (${activeCount})`], ["INACTIVE", `Deactivated (${inactiveCount})`]].map(([value, label]) => (
+              <button key={value} type="button" onClick={() => setFilter(value)}
+                aria-pressed={filter === value}
+                className={`rounded-full px-5 py-2 text-sm font-bold ${filter === value ? "bg-ink text-cream" : "bg-sand text-ink hover:bg-sun"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="sr-only" htmlFor="package-search">Search packages</label>
+          <input id="package-search" value={search} onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search packages" className="w-full rounded-[14px] border-2 border-ink bg-white px-4 py-2.5 text-sm sm:max-w-[280px]" />
+        </div>
+      )}
+
+      {packages.length > 0 && visiblePackages.length === 0 && (
+        <div className="rounded-[26px] bg-sand p-6 text-center text-sm font-bold">No packages match this filter.</div>
+      )}
+      <div className="grid gap-5">
+        {visiblePackages.map((p) => (
+          <Card key={p.packageId} tone="white" className="border-2 border-ink p-6">
             <div className="flex flex-wrap items-start gap-3">
               <div className="mr-auto">
                 <p className="text-sm font-bold text-danger">{TIERS[p.packageTier]}{(p.isActive ?? p.active) === false && " (inactive)"}</p>

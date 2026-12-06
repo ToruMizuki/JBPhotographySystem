@@ -11,11 +11,8 @@ import {
   SelectField,
   StatusPill,
   StatusSteps,
-  Table,
   TextAreaField,
   TextField,
-  Td,
-  Th,
 } from "../components/ui";
 import { api } from "../lib/api";
 import { QUOTATION_FLOW, STATUS } from "../lib/constants";
@@ -26,6 +23,7 @@ import { priceError, textError, toDecimal } from "../lib/validators";
 export default function ManageQuotations() {
   usePageTitle("Quotations (staff)");
   const [status, setStatus] = useState("");
+  const [search, setSearch] = useState("");
   const list = useAsync((signal) => api.admin.quotations.list(status, { signal }), status);
   const [openId, setOpenId] = useState(null);
   const [finalPrice, setFinalPrice] = useState("");
@@ -38,6 +36,10 @@ export default function ManageQuotations() {
   const [notice, setNotice] = useState(null);
 
   const rows = list.data ?? [];
+  const visibleRows = rows.filter((row) =>
+    (status === "" || row.status === status) &&
+    `${row.referenceCode} ${row.clientName} ${row.packageName}`.toLowerCase().includes(search.trim().toLowerCase()),
+  );
   const q = rows.find((r) => r.quotationId === openId) ?? null;
   const next = action === "close" ? "CLOSED" : action ? "QUOTED" : null;
   const needsPrice = action === "quote" || action === "correct";
@@ -85,35 +87,48 @@ export default function ManageQuotations() {
   return (
     <>
       <PageHeader title="Quotation requests" intro="Review each request, set the final price, and move it from Pending to Quoted to Closed." />
-      <div className="mb-4 max-w-xs">
-        <SelectField label="Show" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">All requests</option>
-          {QUOTATION_FLOW.map((s) => (<option key={s} value={s}>{STATUS[s].label}</option>))}
-        </SelectField>
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-2" aria-label="Filter quotation requests">
+          {["", ...QUOTATION_FLOW].map((value) => (
+            <button key={value || "ALL"} type="button" onClick={() => setStatus(value)} aria-pressed={status === value}
+              className={`rounded-full px-5 py-2 text-sm font-bold ${status === value ? "bg-ink text-cream" : "bg-sand text-ink hover:bg-sun"}`}>
+              {value ? STATUS[value].label : "All"}{value ? ` (${rows.filter((r) => r.status === value).length})` : ` (${rows.length})`}
+            </button>
+          ))}
+        </div>
+        <label className="sr-only" htmlFor="quotation-search">Search quotations</label>
+        <input id="quotation-search" value={search} onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search code, name or package" className="w-full rounded-[14px] border-2 border-ink bg-white px-4 py-2.5 text-sm sm:max-w-[280px]" />
       </div>
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       {list.loading && !list.data && <Loading />}
       {list.error && <ErrorState error={list.error} onRetry={list.reload} />}
-      {list.data && rows.length === 0 && <EmptyState title="No quotation requests">Nothing matches this filter.</EmptyState>}
+      {list.data && visibleRows.length === 0 && <EmptyState title="No quotation requests">No requests match your search.</EmptyState>}
 
-      {rows.length > 0 && (
-        <Table label="Quotation requests">
-          <thead>
-            <tr><Th>Reference</Th><Th>Client</Th><Th>Package</Th><Th>Estimate</Th><Th>Status</Th><Th>Actions</Th></tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.quotationId}>
-                <Td className="font-bold">{r.referenceCode}<br /><span className="text-sm font-normal text-ink/70">{formatDateTime(r.submittedAt)}</span></Td>
-                <Td>{r.clientName}{r.organization && <><br /><span className="text-sm text-ink/70">{r.organization}</span></>}<br /><span className="text-sm text-ink/70">{r.contactNumber}</span></Td>
-                <Td>{r.packageName}<br /><span className="text-sm text-ink/70">{r.headcount} students</span></Td>
-                <Td>{money(r.estimatedTotal)}{r.finalPrice != null && <><br /><b>Quote {money(r.finalPrice)}</b></>}</Td>
-                <Td><StatusPill value={r.status} /></Td>
-                <Td><Button size="sm" variant={r.status === "CLOSED" ? "secondary" : "primary"} onClick={() => open(r)}>{r.status === "CLOSED" ? "View" : "Review"}</Button></Td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
+      {visibleRows.length > 0 && (
+        <div className="grid gap-5">
+          {visibleRows.map((r) => (
+            <article key={r.quotationId} className="rounded-[26px] border-2 border-ink bg-white p-6 transition-shadow hover:shadow-[6px_8px_14px_rgba(0,0,0,0.16)]">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3"><h2 className="text-2xl leading-none font-bold">{r.referenceCode}</h2><StatusPill value={r.status} /></div>
+                <h3 className="text-lg font-bold italic">{r.packageName}</h3>
+              </div>
+              <div className="grid gap-3 text-sm sm:grid-cols-2">
+                <div className="grid gap-2">
+                  <p><span className="text-ink/60">Name: </span><b>{r.clientName}</b>{r.organization ? ` · ${r.organization}` : ""}</p>
+                  <p><span className="text-ink/60">Headcount: </span><b>{r.headcount} students</b></p>
+                  <p><span className="text-ink/60">Contact: </span>{r.contactNumber}</p>
+                </div>
+                <div className="grid gap-2 sm:text-right">
+                  <p><span className="text-ink/60">Estimated price: </span><b>{money(r.estimatedTotal)}</b></p>
+                  {r.finalPrice != null && <p><span className="text-ink/60">Final price: </span><b>{money(r.finalPrice)}</b></p>}
+                  <p className="text-xs text-ink/60">{formatDateTime(r.submittedAt)}</p>
+                </div>
+              </div>
+              <div className="mt-5 flex justify-end"><Button size="sm" variant={r.status === "CLOSED" ? "secondary" : "primary"} onClick={() => open(r)}>{r.status === "CLOSED" ? "View request" : "Review request"}</Button></div>
+            </article>
+          ))}
+        </div>
       )}
 
       <Modal open={Boolean(q)} onClose={() => setOpenId(null)} title={q ? `Quotation ${q.referenceCode}` : ""} wide>

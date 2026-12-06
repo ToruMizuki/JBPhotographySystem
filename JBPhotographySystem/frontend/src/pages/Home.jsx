@@ -1,8 +1,6 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Button, Page } from "../components/ui";
+import { Link } from "react-router-dom";
+import { Page } from "../components/ui";
 import { usePageTitle } from "../lib/hooks";
-import { normalizeRef } from "../lib/validators";
 
 const tiles = ["bg-sky", "bg-sun", "bg-blush", "bg-sage", "bg-sand", "bg-tomato"];
 
@@ -30,24 +28,17 @@ const cards = [
   },
 ];
 
+const trackers = [
+  ["Track a booking", "Codes like BK-0012"],
+  ["Track a quotation", "Codes like Q-0012"],
+  ["Track a print order", "Codes like PO-0012"],
+];
+
 const pill =
   "inline-block cursor-pointer rounded-full bg-ink px-6 py-3 font-bold text-cream";
 
 export default function Home() {
   usePageTitle("");
-  const navigate = useNavigate();
-  const [code, setCode] = useState("");
-  const [error, setError] = useState("");
-
-  function handleTrack(e) {
-    e.preventDefault();
-    const ref = normalizeRef(code);
-    if (!ref) {
-      setError("Enter a code like BK-0012, PO-0012 or Q-0012.");
-      return;
-    }
-    navigate(`/track/${ref.code}`);
-  }
 
   return (
     <Page>
@@ -99,33 +90,17 @@ export default function Home() {
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-xl font-bold">Already submitted a request?</h2>
           <span className="text-sm text-ink/70">
-            Enter your code to check status and staff remarks.
+            Choose the request you want to track.
           </span>
         </div>
-        <form onSubmit={handleTrack} noValidate className="max-w-md">
-          <label htmlFor="home-code" className="text-sm font-bold">
-            Reference code
-          </label>
-          <div className="mt-1 flex gap-2">
-            <input
-              id="home-code"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="BK-0012"
-              maxLength={20}
-              autoComplete="off"
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? "home-code-err" : undefined}
-              className="w-full rounded-[14px] border-2 border-ink bg-white px-3.5 py-2.5"
-            />
-            <Button type="submit">Track</Button>
-          </div>
-          {error && (
-            <p id="home-code-err" role="alert" className="mt-2 font-bold text-danger">
-              {error}
-            </p>
-          )}
-        </form>
+        <div className="grid gap-3 md:grid-cols-3">
+          {trackers.map(([label, hint]) => (
+            <Link key={label} to="/track" className="flex items-center justify-between rounded-[18px] border-2 border-ink bg-white px-4 py-3 font-bold transition-colors hover:bg-sun">
+              <span><span className="block text-sm">{label}</span><span className="text-xs font-normal text-ink/70">{hint}</span></span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          ))}
+        </div>
       </div>
     </Page>
   );
