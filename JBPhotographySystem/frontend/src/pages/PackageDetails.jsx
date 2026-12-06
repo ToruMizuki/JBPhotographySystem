@@ -7,7 +7,7 @@ import { splitList } from "../lib/format";
 import { sleep, useAsync, usePageTitle } from "../lib/hooks";
 import { emailError, intError, phoneError, textError } from "../lib/validators";
 
-const MAX_HEADCOUNT = 100000;
+const MAX_HEADCOUNT = 100;
 const emptyForm = { firstName: "", lastName: "", contactNumber: "", email: "", headcount: "" };
 
 const labelClass = "block text-sm font-bold";
@@ -184,7 +184,7 @@ function QuotationForm({ pkg }) {
           <Field id="lastName" label="Last name" value={form.lastName} onChange={handleChange} error={errors.lastName} autoComplete="family-name" maxLength={49} />
           <Field id="contactNumber" label="Contact number" type="tel" value={form.contactNumber} onChange={handleChange} error={errors.contactNumber} autoComplete="tel" maxLength={20} />
           <Field id="email" label="Email" type="email" value={form.email} onChange={handleChange} error={errors.email} autoComplete="email" maxLength={255} />
-          <Field id="headcount" label="Headcount" inputMode="numeric" value={form.headcount} onChange={handleChange} error={errors.headcount || headcountError} maxLength={6} className="max-w-[140px]" />
+          <Field id="headcount" label="Headcount" inputMode="numeric" value={form.headcount} onChange={handleChange} error={errors.headcount || headcountError} maxLength={3} className="max-w-[140px]" />
         </div>
 
         {/* right column: add-ons */}
