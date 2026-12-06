@@ -13,13 +13,7 @@ import photoSpecial from "../assets/packages/special-package-a.jpg";
 const PHOTOS = [photoA, photoB, photoSpecial];
 const FRAMES = ["bg-sun", "bg-sun", "bg-tomato"];
 
-const HEADINGS = {
-  GRADUATION_PORTRAITS: "Graduation Packages",
-  ID_SHOOTS: "ID Shoot Packages",
-  CAMPUS_EVENTS: "Campus Event Packages",
-};
-
-// From Mika's design; shown under the graduation packages only.
+// From Mika's design; shown only when every package is a graduation one.
 const GRADUATION_INCLUSIONS = [
   "Full Hair and Make-up",
   "use of Toga and Accessories",
@@ -157,16 +151,9 @@ export default function Packages() {
   const packages = list.data ?? [];
   const chosen = packages.filter((p) => picked.includes(p.packageId));
 
-  // Group by tier, keeping each package's overall position for its photo.
-  const groups = [];
-  packages.forEach((p, i) => {
-    let group = groups.find((g) => g.tier === p.packageTier);
-    if (!group) {
-      group = { tier: p.packageTier, items: [] };
-      groups.push(group);
-    }
-    group.items.push({ p, i });
-  });
+  // Mika's heading and inclusions only apply when every package is a graduation one.
+  const allGraduation =
+    packages.length > 0 && packages.every((p) => p.packageTier === "GRADUATION_PORTRAITS");
 
   function toggle(id) {
     setPicked((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
@@ -182,11 +169,11 @@ export default function Packages() {
         <EmptyState title="No packages available">The studio has not published any packages yet.</EmptyState>
       )}
 
-      {groups.map((g) => (
-        <div key={g.tier}>
-          <h2 className="mb-4 text-[26px] font-bold">{HEADINGS[g.tier] ?? TIERS[g.tier] ?? g.tier}</h2>
+      {packages.length > 0 && (
+        <>
+          {allGraduation && <h2 className="mb-4 text-[26px] font-bold">Graduation Packages</h2>}
           <div className="mb-12 grid gap-8 sm:grid-cols-2 md:grid-cols-3">
-            {g.items.map(({ p, i }) => (
+            {packages.map((p, i) => (
               <PackageCard
                 key={p.packageId}
                 pkg={p}
@@ -196,7 +183,7 @@ export default function Packages() {
               />
             ))}
           </div>
-          {g.tier === "GRADUATION_PORTRAITS" && (
+          {allGraduation && (
             <div className="mb-12">
               <h3 className="mb-2 text-sm font-bold italic">ALL GRADUATION PACKAGES INCLUDE:</h3>
               <ul className="columns-1 pl-5 text-sm italic sm:columns-2">
@@ -208,8 +195,8 @@ export default function Packages() {
               </ul>
             </div>
           )}
-        </div>
-      ))}
+        </>
+      )}
 
       {packages.length > 1 && (
         <div className="text-center">
