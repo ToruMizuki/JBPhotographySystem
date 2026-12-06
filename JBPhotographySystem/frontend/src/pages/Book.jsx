@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import OpenDateCalendar from "../components/OpenDateCalendar";
 import {
   Button,
   ButtonLink,
   Card,
-  EmptyState,
   ErrorState,
   Loading,
   Notice,
@@ -13,7 +11,6 @@ import {
   PageHeader,
   ReferenceCode,
   Row,
-  SelectField,
   StatusPill,
   TextAreaField,
   TextField,
@@ -25,6 +22,11 @@ import { useAsync, usePageTitle } from "../lib/hooks";
 import { phoneError, quotationCodeError, textError } from "../lib/validators";
 
 const emptyForm = { clientName: "", contactNumber: "", bookingType: "", clientNotes: "", quotationRefCode: "" };
+const bookingChoices = [
+  { value: "SCHOOL_EVENT", title: "School event", description: "Graduation, sports fest, foundation day." },
+  { value: "STUDIO_SESSION", title: "Studio session", description: "Portraits or a shoot in our studio." },
+  { value: "REFER_TO_QUOTED_PACKAGE", title: "I have a quotation", description: "Use the code we sent you." },
+];
 
 export default function Book() {
   usePageTitle("Book a shoot");
@@ -143,62 +145,46 @@ export default function Book() {
 
   return (
     <Page>
-      <PageHeader
-        title="Book a shoot"
-        intro="Pick an open date and time, then tell us who you are. The studio confirms or declines each request."
-      />
-      {dates.loading && !dates.data && <Loading label="Loading open dates..." />}
-      {dates.error && <ErrorState error={dates.error} onRetry={dates.reload} />}
-      {dates.data?.length === 0 && (
-        <EmptyState title="No open dates right now">
-          The studio has not opened any time slots. Please check again soon.
-        </EmptyState>
-      )}
+      <div className="mx-auto max-w-[960px]">
+        <PageHeader
+          title="Book a shoot"
+          intro="Pick an open date and time, then tell us who you are. The studio confirms or declines each request."
+        />
+        {dates.loading && !dates.data && <Loading label="Loading open dates..." />}
+        {dates.error && <ErrorState error={dates.error} onRetry={dates.reload} />}
+        {!dates.loading && !dates.error && (
+          <form onSubmit={handleSubmit} noValidate className="grid gap-6 md:grid-cols-2">
+          <section className="rounded-[26px] bg-sun p-6">
+            <h2 className="mb-3 text-[26px] font-bold">1. Pick a date</h2>
+            <div className="mb-6 flex flex-wrap gap-2">
+              {dates.data?.length ? dates.data.map((openDate) => (
+                <button key={openDate} type="button" aria-pressed={date === openDate} onClick={() => pickDate(openDate)}
+                  className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-bold ${date === openDate ? "bg-ink text-cream" : "bg-cream text-ink hover:bg-white"}`}>
+                  {formatDate(openDate)}
+                </button>
+              )) : <p className="text-sm">No open dates available right now.</p>}
+            </div>
 
-      {dates.data?.length > 0 && (
-        <form onSubmit={handleSubmit} noValidate className="grid gap-8 lg:grid-cols-2">
-          <div>
-            <h2 className="mb-2 text-[22px] font-bold">1. Choose a date and time</h2>
-            <OpenDateCalendar openDates={dates.data} value={date} onChange={pickDate} />
-            {date && (
-              <div className="mt-4">
-                <p className="mb-2 font-bold">Open times on {formatDate(date)}</p>
-                {slots.loading && <Loading label="Loading times..." />}
-                {slots.error && <ErrorState error={slots.error} onRetry={slots.reload} />}
-                {!slots.loading && slotList.length === 0 && (
-                  <Notice tone="warn">No open times left on this date. Pick another date.</Notice>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  {slotList.map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      aria-pressed={s.id === slotId}
-                      onClick={() => {
-                        setSlotId(s.id);
-                        setErrors((prev) => ({ ...prev, slot: "" }));
-                      }}
-                      className={`cursor-pointer rounded-full border-2 border-ink px-4 py-2 font-bold ${
-                        s.id === slotId ? "bg-ink text-cream" : "bg-white hover:bg-sun"
-                      }`}
-                    >
-                      {timeRange(s.startTime, s.endTime)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {errors.slot && (
-              <p role="alert" className="mt-2 font-bold text-danger">
-                {errors.slot}
-              </p>
-            )}
-          </div>
+            <h2 className="mb-2 text-[26px] font-bold">2. Pick a time</h2>
+            <p className="mb-4 text-sm">{date ? `Available times for ${formatDate(date)}:` : "Pick a date first. Held slots, booked slots and past dates are not shown."}</p>
+            {slots.loading && date && <Loading label="Loading times..." />}
+            {slots.error && date && <ErrorState error={slots.error} onRetry={slots.reload} />}
+            {date && !slots.loading && slotList.length === 0 && <Notice tone="warn">No open times left on this date. Pick another date.</Notice>}
+            <div className="flex flex-wrap gap-2">
+              {slotList.map((s) => (
+                <button key={s.id} type="button" aria-pressed={s.id === slotId} onClick={() => { setSlotId(s.id); setErrors((prev) => ({ ...prev, slot: "" })); }}
+                  className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-bold ${s.id === slotId ? "bg-ink text-cream" : "bg-cream text-ink hover:bg-white"}`}>
+                  {timeRange(s.startTime, s.endTime)}
+                </button>
+              ))}
+            </div>
+            {errors.slot && <p role="alert" className="mt-2 font-bold text-danger">{errors.slot}</p>}
+          </section>
 
-          <div>
-            <h2 className="mb-2 text-[22px] font-bold">2. Your details</h2>
+          <section className="rounded-[26px] border-2 border-ink bg-white p-6">
+            <h2 className="mb-3 text-[26px] font-bold">3. Who is booking?</h2>
             <TextField
-              label="Client name"
+              label="Your name"
               value={form.clientName}
               onChange={(e) => setField("clientName", e.target.value)}
               error={errors.clientName}
@@ -214,19 +200,17 @@ export default function Book() {
               autoComplete="tel"
               maxLength={20}
             />
-            <SelectField
-              label="Booking type"
-              value={form.bookingType}
-              onChange={(e) => setField("bookingType", e.target.value)}
-              error={errors.bookingType}
-            >
-              <option value="">Choose one</option>
-              {Object.entries(BOOKING_TYPES).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
+            <h2 className="mt-2 mb-3 text-[26px] font-bold">4. What do you need?</h2>
+            <div className="mb-3">
+              {bookingChoices.map((choice) => (
+                <button key={choice.value} type="button" aria-pressed={form.bookingType === choice.value}
+                  onClick={() => setField("bookingType", choice.value)}
+                  className={`mb-2.5 w-full cursor-pointer rounded-[16px] border-2 border-ink p-3.5 text-left ${form.bookingType === choice.value ? "bg-ink text-cream" : "bg-white hover:bg-sand"}`}>
+                  <b className="block">{choice.title}</b><span className="text-sm">{choice.description}</span>
+                </button>
               ))}
-            </SelectField>
+              {errors.bookingType && <p role="alert" className="font-bold text-danger">{errors.bookingType}</p>}
+            </div>
             {form.bookingType === "REFER_TO_QUOTED_PACKAGE" ? (
               <TextField
                 label="Quotation reference code"
@@ -250,13 +234,17 @@ export default function Book() {
                 maxLength={1000}
               />
             )}
+            <div className="mb-4 rounded-[14px] bg-sand px-4 py-2.5 text-sm">
+              You are booking: <b>{slot ? `${formatDate(slot.slotDate)}, ${timeRange(slot.startTime, slot.endTime)}` : "pick a date and time first"}</b>
+            </div>
             {formError && <Notice tone="error">{formError}</Notice>}
             <Button type="submit" busy={busy} busyLabel="Sending request...">
-              Send booking request
+              Request booking
             </Button>
-          </div>
-        </form>
-      )}
+          </section>
+          </form>
+        )}
+      </div>
     </Page>
   );
 }
