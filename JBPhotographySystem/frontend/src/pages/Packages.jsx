@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, ButtonLink, EmptyState, ErrorState, Loading, Notice } from "../components/ui";
+import { Link } from "react-router-dom";
+import { Button, EmptyState, ErrorState, Loading, Notice } from "../components/ui";
 import { api } from "../lib/api";
 import { TIERS } from "../lib/constants";
 import { money, splitList } from "../lib/format";
@@ -12,8 +13,22 @@ import photoSpecial from "../assets/packages/special-package-a.jpg";
 const PHOTOS = [photoA, photoB, photoSpecial];
 const FRAMES = ["bg-sun", "bg-sun", "bg-tomato"];
 
+const HEADINGS = {
+  GRADUATION_PORTRAITS: "Graduation Packages",
+  ID_SHOOTS: "ID Shoot Packages",
+  CAMPUS_EVENTS: "Campus Event Packages",
+};
+
+// From Mika's design; shown under the graduation packages only.
+const GRADUATION_INCLUSIONS = [
+  "Full Hair and Make-up",
+  "use of Toga and Accessories",
+  "edited softcopy of the chosen image",
+  "use of toga (Graduation Day)",
+];
+
 const reveal =
-  "overflow-hidden transition-all duration-300 md:max-h-0 md:opacity-0 md:group-hover:max-h-72 md:group-hover:opacity-100 md:group-focus-within:max-h-72 md:group-focus-within:opacity-100";
+  "overflow-hidden transition-all duration-300 md:max-h-0 md:opacity-0 md:group-hover:max-h-52 md:group-hover:opacity-100 md:group-focus-within:max-h-52 md:group-focus-within:opacity-100";
 
 function bulkText(p) {
   if (!p.bulkMinHeadcount || !p.bulkDiscountPercent || Number(p.bulkDiscountPercent) <= 0) return "None";
@@ -106,29 +121,26 @@ function PackageCard({ pkg, index, checked, onToggle }) {
             {pkg.description && <p className="pb-2 text-justify text-xs italic">{pkg.description}</p>}
           </div>
 
-          <h2 className="flex min-h-[3.25rem] items-center justify-center text-[22px] leading-tight font-bold">
+          <h3 className="flex min-h-[3.25rem] items-center justify-center text-[22px] leading-tight font-bold">
             {pkg.packageName}
-          </h2>
+          </h3>
 
           <div className={reveal}>
-            <p className="mt-1 text-sm">
-              <b className="text-[20px]">{money(pkg.basePricePerStudent)}</b>{" "}
-              <span className="text-ink/70">per student</span>
-            </p>
-            <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 text-sm">
+            <Link
+              to={`/estimate?package=${pkg.packageId}`}
+              className="mx-auto mt-2 block w-fit rounded-full bg-ink px-5 py-2 text-sm font-bold text-cream"
+            >
+              Show More
+            </Link>
+            <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 pb-1 text-xs">
               <input
                 type="checkbox"
-                className="size-5 accent-ink"
+                className="size-4 accent-ink"
                 checked={checked}
                 onChange={onToggle}
               />
               Compare
             </label>
-            <div className="mt-2 pb-1">
-              <ButtonLink to={`/estimate?package=${pkg.packageId}`} size="sm">
-                Estimate cost
-              </ButtonLink>
-            </div>
           </div>
         </div>
       </article>
@@ -145,6 +157,17 @@ export default function Packages() {
   const packages = list.data ?? [];
   const chosen = packages.filter((p) => picked.includes(p.packageId));
 
+  // Group by tier, keeping each package's overall position for its photo.
+  const groups = [];
+  packages.forEach((p, i) => {
+    let group = groups.find((g) => g.tier === p.packageTier);
+    if (!group) {
+      group = { tier: p.packageTier, items: [] };
+      groups.push(group);
+    }
+    group.items.push({ p, i });
+  });
+
   function toggle(id) {
     setPicked((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
   }
@@ -159,17 +182,34 @@ export default function Packages() {
         <EmptyState title="No packages available">The studio has not published any packages yet.</EmptyState>
       )}
 
-      <div className="mb-12 grid gap-8 sm:grid-cols-2 md:grid-cols-3">
-        {packages.map((p, i) => (
-          <PackageCard
-            key={p.packageId}
-            pkg={p}
-            index={i}
-            checked={picked.includes(p.packageId)}
-            onToggle={() => toggle(p.packageId)}
-          />
-        ))}
-      </div>
+      {groups.map((g) => (
+        <div key={g.tier}>
+          <h2 className="mb-4 text-[26px] font-bold">{HEADINGS[g.tier] ?? TIERS[g.tier] ?? g.tier}</h2>
+          <div className="mb-12 grid gap-8 sm:grid-cols-2 md:grid-cols-3">
+            {g.items.map(({ p, i }) => (
+              <PackageCard
+                key={p.packageId}
+                pkg={p}
+                index={i}
+                checked={picked.includes(p.packageId)}
+                onToggle={() => toggle(p.packageId)}
+              />
+            ))}
+          </div>
+          {g.tier === "GRADUATION_PORTRAITS" && (
+            <div className="mb-12">
+              <h3 className="mb-2 text-sm font-bold italic">ALL GRADUATION PACKAGES INCLUDE:</h3>
+              <ul className="columns-1 pl-5 text-sm italic sm:columns-2">
+                {GRADUATION_INCLUSIONS.map((item) => (
+                  <li key={item}>
+                    <b>FREE</b> {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      ))}
 
       {packages.length > 1 && (
         <div className="text-center">

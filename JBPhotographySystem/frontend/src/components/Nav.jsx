@@ -5,7 +5,6 @@ import logo from "../assets/JBCircleLogo.png";
 const links = [
   ["/book", "Book"],
   ["/packages", "Packages"],
-  ["/estimate", "Estimate"],
   ["/print", "Print order"],
   ["/rates", "Print rates"],
   ["/track", "Track"],
