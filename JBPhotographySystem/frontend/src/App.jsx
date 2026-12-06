@@ -10,7 +10,7 @@ import Packages from "./pages/Packages";
 import PrintOrder from "./pages/PrintOrder";
 import PrintRates from "./pages/PrintRates";
 import Track from "./pages/Track";
-
+import PackageDetails from "./pages/PackageDetails";
 // The admin area is loaded on demand, so public visitors never download staff code.
 const AdminArea = lazy(() => import("./admin/AdminArea"));
 
@@ -26,6 +26,7 @@ function App() {
         <Route path="rates" element={<PrintRates />} />
         <Route path="track/:code?" element={<Track />} />
         <Route path="*" element={<NotFound />} />
+                <Route path="packages/:packageId" element={<PackageDetails />} />
       </Route>
       <Route
         path="/admin/*"
