@@ -33,24 +33,26 @@ export default function AdminLayout() {
   return (
     <div className="min-h-screen">
       <header className="bg-ink text-cream">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-5 gap-y-2 px-7 py-4">
-          <Link to="/admin" className="text-[20px] font-bold">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 sm:px-7">
+          <Link to="/admin" className="shrink-0 text-[20px] font-bold">
             JB Photo Studio
           </Link>
-          <nav aria-label="Admin" className="order-3 flex w-full gap-1 overflow-x-auto md:order-none md:w-auto md:flex-1">
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2">
+            <span className="text-right text-sm">Signed in as {admin.fullName}</span>
+            <Button size="sm" variant="secondary" className="border-cream text-cream hover:bg-cream/15" onClick={logout}>
+              Log out
+            </Button>
+          </div>
+          <nav aria-label="Admin" className="order-3 flex w-full flex-wrap gap-1 border-t border-cream/20 pt-3">
             {links.map(([to, label, end]) => (
               <NavLink key={to} to={to} end={end} className={linkClass}>
                 {label}
               </NavLink>
             ))}
           </nav>
-          <span className="ml-auto text-sm">Signed in as {admin.fullName}</span>
-          <Button size="sm" variant="secondary" className="border-cream text-cream hover:bg-cream/15" onClick={logout}>
-            Log out
-          </Button>
         </div>
       </header>
-      <main className="mx-auto max-w-[1200px] px-7 py-8">
+      <main className="mx-auto max-w-[1440px] px-5 py-8 sm:px-7">
         <Outlet />
       </main>
     </div>

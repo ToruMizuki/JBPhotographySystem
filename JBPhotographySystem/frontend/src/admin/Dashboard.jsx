@@ -28,11 +28,11 @@ export default function Dashboard() {
       {counts.loading && !counts.data && <Loading />}
       {counts.error && <ErrorState error={counts.error} onRetry={counts.reload} />}
       {cards && (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {cards.map(([to, count, text]) => (
-            <Link key={to} to={to} className="rounded-[26px] bg-sand p-6 hover:bg-sun">
+            <Link key={to} to={to} className="flex min-h-40 flex-col justify-between rounded-[26px] bg-sand p-6 transition-colors hover:bg-sun">
               <span className="block text-[56px] leading-none font-bold">{count}</span>
-              <span className="mt-2 block text-lg">{text}</span>
+              <span className="mt-5 block max-w-[32ch] text-lg">{text}</span>
             </Link>
           ))}
         </div>
