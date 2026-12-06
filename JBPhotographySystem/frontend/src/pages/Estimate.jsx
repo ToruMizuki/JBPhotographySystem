@@ -22,7 +22,7 @@ import { money } from "../lib/format";
 import { sleep, useAsync, usePageTitle } from "../lib/hooks";
 import { emailError, intError, phoneError, textError } from "../lib/validators";
 
-const MAX_HEADCOUNT = 100000;
+const MAX_HEADCOUNT = 100;
 const emptyContact = { clientName: "", organization: "", contactNumber: "", email: "", clientNotes: "" };
 
 export default function Estimate() {
