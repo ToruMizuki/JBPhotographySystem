@@ -91,7 +91,7 @@ function PackageCard({ pkg, index, checked, onToggle }) {
   const photo = PHOTOS[index % PHOTOS.length];
   const frame = FRAMES[index % FRAMES.length];
   return (
-    <div className="relative md:h-[300px]">
+    <div className="relative md:h-[310px]">
       <article
         className={`group rounded-[26px] border-2 border-ink p-3.5 shadow-[6px_8px_14px_rgba(0,0,0,0.25)] transition-transform duration-200 md:absolute md:top-0 md:left-0 md:w-full md:hover:z-10 md:hover:scale-105 md:focus-within:z-10 md:focus-within:scale-105 ${frame}`}
       >
@@ -106,7 +106,9 @@ function PackageCard({ pkg, index, checked, onToggle }) {
             {pkg.description && <p className="pb-2 text-justify text-xs italic">{pkg.description}</p>}
           </div>
 
-          <h2 className="text-[22px] leading-tight font-bold">{pkg.packageName}</h2>
+          <h2 className="flex min-h-[3.25rem] items-center justify-center text-[22px] leading-tight font-bold">
+            {pkg.packageName}
+          </h2>
 
           <div className={reveal}>
             <p className="mt-1 text-sm">
