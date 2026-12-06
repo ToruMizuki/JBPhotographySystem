@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/auth";
 import { usePageTitle } from "../lib/hooks";
 import { Button, Notice, TextField } from "./ui";
+import AuthLayout from "./AuthLayout";
 
 // Real login against the backend. There are no credentials in this file.
 // The lockout below is only a convenience for honest users: the server must
@@ -101,15 +102,10 @@ export default function AdminLogin() {
     }
   }
 
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-sun px-4">
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="w-[360px] max-w-full rounded-[26px] bg-cream p-6"
-      >
-        <b className="text-[22px]">JB Photography</b>
-        <h1 className="mt-3.5 mb-1.5 text-[42px] leading-none font-bold">Studio login</h1>
+    return (
+    <AuthLayout>
+      <form onSubmit={handleSubmit} noValidate className="flex h-full flex-col justify-center">
+        <h1 className="mb-1.5 text-[42px] leading-none font-bold">Studio login</h1>
         <p className="mb-5">For studio staff only.</p>
         {location.state?.registered && (
           <Notice tone="success">Account created. You can log in now.</Notice>
@@ -149,17 +145,18 @@ export default function AdminLogin() {
             {secondsLeft > 0 ? "Too many failed attempts. Wait a moment before trying again." : error}
           </p>
         )}
-        <p className="mt-5 text-sm">
-          <Link to="/admin/register" className="underline">
-            New staff member? Create an account
+        <p className="mt-5 text-center text-sm">
+          No account yet?{" "}
+          <Link to="/admin/register" className="font-bold underline">
+            Register
           </Link>
         </p>
-        <p className="mt-2 text-sm">
+        <p className="mt-2 text-center text-sm">
           <Link to="/" className="underline">
             Back to the public site
           </Link>
         </p>
       </form>
-    </main>
+    </AuthLayout>
   );
 }

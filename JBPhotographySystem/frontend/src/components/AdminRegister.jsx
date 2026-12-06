@@ -5,7 +5,7 @@ import { api } from "../lib/api";
 import { usePageTitle } from "../lib/hooks";
 import { emailError, textError } from "../lib/validators";
 import { Button, Notice, TextField } from "./ui";
-
+import AuthLayout from "./AuthLayout";
 // Creating a staff account needs the studio access code, which the studio owner keeps.
 // The code is checked on the server only. Nothing secret is stored in this file.
 
@@ -77,11 +77,10 @@ export default function AdminRegister() {
     }
   }
 
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-sun px-4 py-8">
-      <form onSubmit={handleSubmit} noValidate className="w-[420px] max-w-full rounded-[26px] bg-cream p-6">
-        <b className="text-[22px]">JB Photography</b>
-        <h1 className="mt-3.5 mb-1.5 text-[38px] leading-none font-bold">Create a staff account</h1>
+    return (
+    <AuthLayout>
+      <form onSubmit={handleSubmit} noValidate>
+        <h1 className="mb-1.5 text-[34px] leading-none font-bold md:text-[38px]">Create a staff account</h1>
         <p className="mb-5">You need the studio access code from the studio owner.</p>
         <TextField label="Full name" name="fullName" value={form.fullName} onChange={handleChange} error={errors.fullName} autoComplete="name" maxLength={100} />
         <TextField label="Username" name="username" value={form.username} onChange={handleChange} error={errors.username} autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={50} />
@@ -93,10 +92,13 @@ export default function AdminRegister() {
         <Button type="submit" className="w-full" busy={busy} busyLabel="Creating account...">
           Create account
         </Button>
-        <p className="mt-5 text-sm">
-          <Link to="/admin/login" className="underline">Back to login</Link>
+        <p className="mt-4 text-center text-sm">
+          Already have an account?{" "}
+          <Link to="/admin/login" className="font-bold underline">
+            Log in
+          </Link>
         </p>
       </form>
-    </main>
+    </AuthLayout>
   );
 }
