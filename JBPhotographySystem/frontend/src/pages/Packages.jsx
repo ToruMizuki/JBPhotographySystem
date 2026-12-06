@@ -1,9 +1,16 @@
 import { useState } from "react";
-import { Button, ButtonLink, Card, EmptyState, ErrorState, Loading, Notice, Page, PageHeader } from "../components/ui";
+import { Button, ButtonLink, EmptyState, ErrorState, Loading, Notice, Page } from "../components/ui";
 import { api } from "../lib/api";
 import { TIERS } from "../lib/constants";
 import { money, splitList } from "../lib/format";
 import { useAsync, usePageTitle } from "../lib/hooks";
+
+// Frame color for each tier. Unknown tiers fall back to yellow.
+const FRAME = {
+  GRADUATION_PORTRAITS: "bg-sun",
+  ID_SHOOTS: "bg-sky",
+  CAMPUS_EVENTS: "bg-tomato",
+};
 
 function bulkText(p) {
   if (!p.bulkMinHeadcount || !p.bulkDiscountPercent || Number(p.bulkDiscountPercent) <= 0) return "None";
@@ -92,74 +99,86 @@ export default function Packages() {
 
   return (
     <Page>
-      <PageHeader
-        title="Photography packages"
-        intro="Choose a tier, or tick two or more to compare what is included."
-      />
+      <header className="mb-8 text-center">
+        <h1 className="mt-5 mb-2 text-[36px] leading-none font-bold sm:text-[42px]">Photography Packages</h1>
+        <p className="mx-auto max-w-[60ch] text-lg">
+          Choose a tier, or tick two or more to compare what is included.
+        </p>
+      </header>
+
       {list.loading && !list.data && <Loading label="Loading packages..." />}
       {list.error && <ErrorState error={list.error} onRetry={list.reload} />}
       {list.data && packages.length === 0 && (
         <EmptyState title="No packages available">The studio has not published any packages yet.</EmptyState>
       )}
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-3">
         {packages.map((p) => {
           const items = splitList(p.inclusions);
+          const frame = FRAME[p.packageTier] ?? "bg-sun";
           return (
-            <Card key={p.packageId} tone="white" className="flex flex-col">
-              <p className="text-sm font-bold text-danger">{TIERS[p.packageTier] ?? p.packageTier}</p>
-              <h2 className="mb-1 text-[24px] leading-tight font-bold">{p.packageName}</h2>
-              <p className="mb-3">
-                <b className="text-[28px]">{money(p.basePricePerStudent)}</b>{" "}
-                <span className="text-ink/70">per student</span>
-              </p>
-              {p.description && <p className="mb-3">{p.description}</p>}
-              {items.length > 0 && (
-                <ul className="mb-3 list-disc pl-5">
-                  {items.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              )}
-              <p className="text-sm text-ink/70">
-                {p.printSheetCount ? `${p.printSheetCount} print sheet${p.printSheetCount === 1 ? "" : "s"}` : ""}
-                {p.printSheetCount && p.sizeSpecification ? ", " : ""}
-                {p.sizeSpecification}
-              </p>
-              <p className="mb-3 text-sm text-ink/70">Bulk discount: {bulkText(p)}</p>
-              {p.addOns.length > 0 && (
-                <div className="mb-3">
-                  <p className="text-sm font-bold">Add-ons</p>
-                  <ul className="text-sm">
-                    {p.addOns.map((a) => (
-                      <li key={a.addOnId}>
-                        {a.addOnName} ({money(a.price)})
-                      </li>
+            <article
+              key={p.packageId}
+              className={`flex flex-col rounded-[26px] border-2 border-ink p-3.5 shadow-[6px_8px_14px_rgba(0,0,0,0.25)] ${frame}`}
+            >
+              <div className="flex h-28 items-center justify-center rounded-[16px] bg-white/40 px-3 text-center">
+                <p className="text-lg font-bold">{TIERS[p.packageTier] ?? p.packageTier}</p>
+              </div>
+
+              <div className="mt-2 flex flex-1 flex-col rounded-[16px] bg-white px-4 py-4">
+                <h2 className="text-center text-[22px] leading-tight font-bold">{p.packageName}</h2>
+                <p className="mt-1 mb-3 text-center">
+                  <b className="text-[26px]">{money(p.basePricePerStudent)}</b>{" "}
+                  <span className="text-ink/70">per student</span>
+                </p>
+                {p.description && <p className="mb-3 text-sm italic">{p.description}</p>}
+                {items.length > 0 && (
+                  <ul className="mb-3 list-disc pl-5 text-sm">
+                    {items.map((item) => (
+                      <li key={item}>{item}</li>
                     ))}
                   </ul>
+                )}
+                <p className="text-sm text-ink/70">
+                  {p.printSheetCount ? `${p.printSheetCount} print sheet${p.printSheetCount === 1 ? "" : "s"}` : ""}
+                  {p.printSheetCount && p.sizeSpecification ? ", " : ""}
+                  {p.sizeSpecification}
+                </p>
+                <p className="mb-3 text-sm text-ink/70">Bulk discount: {bulkText(p)}</p>
+                {p.addOns.length > 0 && (
+                  <div className="mb-3">
+                    <p className="text-sm font-bold">Add-ons</p>
+                    <ul className="text-sm">
+                      {p.addOns.map((a) => (
+                        <li key={a.addOnId}>
+                          {a.addOnName} ({money(a.price)})
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <div className="mt-auto pt-2 text-center">
+                  <label className="mb-3 flex cursor-pointer items-center justify-center gap-2">
+                    <input
+                      type="checkbox"
+                      className="size-5 accent-ink"
+                      checked={picked.includes(p.packageId)}
+                      onChange={() => toggle(p.packageId)}
+                    />
+                    Compare
+                  </label>
+                  <ButtonLink to={`/estimate?package=${p.packageId}`} size="sm">
+                    Estimate cost
+                  </ButtonLink>
                 </div>
-              )}
-              <div className="mt-auto pt-2">
-                <label className="mb-3 flex cursor-pointer items-center gap-2">
-                  <input
-                    type="checkbox"
-                    className="size-5 accent-ink"
-                    checked={picked.includes(p.packageId)}
-                    onChange={() => toggle(p.packageId)}
-                  />
-                  Compare
-                </label>
-                <ButtonLink to={`/estimate?package=${p.packageId}`} variant="secondary" size="sm">
-                  Estimate cost
-                </ButtonLink>
               </div>
-            </Card>
+            </article>
           );
         })}
       </div>
 
       {packages.length > 1 && (
-        <div className="mt-6">
+        <div className="mt-8">
           <Button disabled={picked.length < 2} onClick={() => setComparing(true)}>
             Compare selected ({picked.length})
           </Button>
